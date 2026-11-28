@@ -1615,3 +1615,11 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 :root[data-style='ow'] .strat-item.active { color: #101722; }
 :root[data-style='ow'] .strat-item { border-radius: 2px; }
 @media (max-width: 900px) { .strat { grid-template-columns: 1fr; } .strat-list { position: static; } }
+
+/* Вкладка Strategy выделена: акцентный цвет, звёздочка и мягкая подложка */
+.nav .tabs .tab.feat { color: var(--accent); font-weight: 700; }
+.nav .tabs .tab.feat::before { content: '★'; margin-right: 6px; font-size: 0.8em; }
+:root:not([data-style='ow']) .nav .tabs .tab.feat:not(.active) { background: var(--accent-soft); }
+:root:not([data-style='ow']) .nav .tabs .tab.feat.active { color: var(--accent); }
+:root[data-style='ow'] .nav .tabs .tab.feat:not(.active) { background: rgba(255, 159, 28, 0.14); }
+:root[data-style='ow'] .nav .tabs .tab.feat.active { color: #101722; }

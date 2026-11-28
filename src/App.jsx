@@ -11,12 +11,12 @@ import { initCloud, useCloud } from './cloud.js'
 import { CLOUD_LABEL, CLOUD_DOT } from './pages/data/Cloud.jsx'
 
 const TABS = [
-  { id: 'strategy', label: 'Strategy', Page: Strategy },
   { id: 'plan', label: 'Weekly Plan', Page: WeeklyPlan },
   { id: 'trades', label: 'Trades', Page: Trades },
   { id: 'performance', label: 'Performance', Page: Performance },
   { id: 'notes', label: 'Notes', Page: Notes },
   { id: 'data', label: 'Data', Page: Data },
+  { id: 'strategy', label: 'Strategy', Page: Strategy, feat: true },
 ]
 
 function useOnline() {
@@ -141,7 +141,7 @@ export default function App() {
         </button>
         <nav className="tabs">
           {TABS.map((t) => (
-            <button key={t.id} className={'tab' + (t.id === view.tab ? ' active' : '')} onClick={() => go(t.id)}>
+            <button key={t.id} className={'tab' + (t.feat ? ' feat' : '') + (t.id === view.tab ? ' active' : '')} onClick={() => go(t.id)}>
               {t.label}
             </button>
           ))}
