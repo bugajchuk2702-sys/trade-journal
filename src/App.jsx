@@ -5,11 +5,13 @@ import WeeklyPlan from './pages/WeeklyPlan.jsx'
 import Trades from './pages/Trades.jsx'
 import Performance from './pages/Performance.jsx'
 import Notes from './pages/Notes.jsx'
+import Strategy from './pages/Strategy.jsx'
 import Data from './pages/Data.jsx'
 import { initCloud, useCloud } from './cloud.js'
 import { CLOUD_LABEL, CLOUD_DOT } from './pages/data/Cloud.jsx'
 
 const TABS = [
+  { id: 'strategy', label: 'Strategy', Page: Strategy },
   { id: 'plan', label: 'Weekly Plan', Page: WeeklyPlan },
   { id: 'trades', label: 'Trades', Page: Trades },
   { id: 'performance', label: 'Performance', Page: Performance },

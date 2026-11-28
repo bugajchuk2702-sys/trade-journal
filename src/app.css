@@ -1602,3 +1602,16 @@ select.res.prog { background-color: rgba(59, 148, 224, 0.16); color: #2f86d4; }
 select.res option[value='progress'] { color: #2f86d4 !important; }
 :root[data-style='ow'] .badge.prog, :root[data-style='ow'] select.res.prog { color: #5bb4ff; }
 :root[data-style='ow'] select.res option[value='progress'] { color: #5bb4ff !important; }
+
+/* Strategy: список разделов + текст */
+.strat { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; align-items: start; }
+.strat-list { display: flex; flex-direction: column; gap: 4px; padding: 10px; position: sticky; top: 14px; }
+.strat-item { display: flex; align-items: baseline; gap: 10px; width: 100%; text-align: left; padding: 9px 12px; border-radius: 10px; background: transparent; color: var(--text); font-weight: 500; box-shadow: none; clip-path: none; transform: none; font-style: normal; text-transform: none; letter-spacing: 0; }
+.strat-item:hover { background: var(--surface-2); filter: none; }
+.strat-item.active { background: var(--accent); color: var(--accent-text); }
+.strat-n { flex: none; min-width: 1.2em; opacity: 0.55; font-weight: 700; font-variant-numeric: tabular-nums; }
+.strat-t { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.strat-body .toolbar { margin-bottom: 12px; }
+:root[data-style='ow'] .strat-item.active { color: #101722; }
+:root[data-style='ow'] .strat-item { border-radius: 2px; }
+@media (max-width: 900px) { .strat { grid-template-columns: 1fr; } .strat-list { position: static; } }

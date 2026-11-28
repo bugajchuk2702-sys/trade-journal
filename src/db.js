@@ -141,10 +141,12 @@ export async function requestPersistentStorage() {
 }
 
 export async function exportJson() {
-  const [trades, plans, notes, payouts, accRow] = await Promise.all([
+  const [trades, plans, notes, payouts, accRow, strat] = await Promise.all([
     db.trades.toArray(), db.plans.toArray(), db.notes.toArray(), db.payouts.toArray(), db.meta.get('accounts'),
+    db.meta.where('key').startsWith('strategy:').toArray(),
   ])
-  return JSON.stringify({ version: 3, exportedAt: Date.now(), trades, plans, notes, payouts, accounts: accRow?.value || [] }, null, 2)
+  const strategy = strat.map((r) => r.value).filter((v) => v && !v.deleted)
+  return JSON.stringify({ version: 3, exportedAt: Date.now(), trades, plans, notes, payouts, accounts: accRow?.value || [], strategy }, null, 2)
 }
 
 export async function importJson(text) {
@@ -158,6 +160,10 @@ export async function importJson(text) {
     await db.plans.bulkPut(mark(parsed.plans))
     await db.notes.bulkPut(mark(parsed.notes))
     await db.payouts.bulkPut(mark(parsed.payouts))
+    // Разделы стратегии: совпавшие по id заменяются, остальные остаются
+    for (const sec of Array.isArray(parsed.strategy) ? parsed.strategy : []) {
+      if (sec && sec.id) await db.meta.put({ key: 'strategy:' + sec.id, value: sec })
+    }
     // Счета объединяем с уже имеющимися: совпавшие по названию берутся из файла
     if (Array.isArray(parsed.accounts) && parsed.accounts.length) {
       const cur = (await db.meta.get('accounts'))?.value || []
@@ -165,5 +171,5 @@ export async function importJson(text) {
       await db.meta.put({ key: 'accounts', value: [...cur.filter((a) => !names.has(a.name)), ...parsed.accounts] })
     }
   })
-  return parsed.trades.length + (parsed.plans?.length || 0) + (parsed.notes?.length || 0) + (parsed.payouts?.length || 0)
+  return parsed.trades.length + (parsed.plans?.length || 0) + (parsed.notes?.length || 0) + (parsed.payouts?.length || 0) + (parsed.strategy?.length || 0)
 }
