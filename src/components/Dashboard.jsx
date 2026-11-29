@@ -5,6 +5,7 @@ import { db } from '../db.js'
 import TradeCounts from './TradeCounts.jsx'
 import { summarize, pctCurve, calcTrade, isMissed, fmt, fmtHold } from '../stats.js'
 import AnimNum, { heroMotion } from '../AnimNum.jsx'
+import { QualityCard, LastTrades, WeekdayCard, SymbolsCard } from './HomeWidgets.jsx'
 
 const sign = (n) => (n == null || !isFinite(n) ? '' : n > 0 ? 'pos' : n < 0 ? 'neg' : '')
 
@@ -124,7 +125,7 @@ function CalendarCard({ trades }) {
 
 // Слева карточка со всеми метриками, справа кривая капитала.
 // Считается по всем сделкам.
-export default function Dashboard() {
+export default function Dashboard({ go }) {
   const trades = useLiveQuery(() => db.trades.where('deleted').equals(0).toArray(), [], [])
   const [mRange, setMRange] = useState('all') // период метрик слева (у кривой свой переключатель)
   const monthStart = useMemo(() => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime() }, [])
@@ -240,8 +241,20 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <h3 className="section-title">Качество и последние сделки</h3>
+      <div className="dash-row">
+        <QualityCard trades={trades} />
+        <LastTrades trades={trades} go={go} />
+      </div>
+
       <h3 className="section-title">Календарь результатов</h3>
-      <CalendarCard trades={trades} />
+      <div className="cal-row">
+        <CalendarCard trades={trades} />
+        <div className="cal-side">
+          <WeekdayCard trades={trades} />
+          <SymbolsCard trades={trades} />
+        </div>
+      </div>
     </section>
   )
 }
