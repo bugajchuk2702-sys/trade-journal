@@ -173,7 +173,7 @@ export default function App() {
 
 
       <main className="main">
-        <div className={'main-inner' + (view.tab === 'strategy' || view.tab === 'home' ? ' wide' : '')}>
+        <div className={'main-inner' + (['strategy', 'home', 'plan'].includes(view.tab) ? ' wide' : '')}>
           <Page go={go} params={view.params} />
         </div>
       </main>

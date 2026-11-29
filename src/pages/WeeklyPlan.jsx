@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, createPlan, savePlan, removePlan, addTrade, updateTrade, uuid } from '../db.js'
-import { byOpened, byOpenedDesc, calcTrade, fmt, hasResult } from '../stats.js'
+import { byOpened, byOpenedDesc, calcTrade, fmt, hasResult, isMissed, summarize } from '../stats.js'
 import { newTradeData, tradeToForm } from './Trades.jsx'
 import TradeModal from '../components/TradeModal.jsx'
 import { mondayOf, weekLabel } from '../week.js'
@@ -13,6 +13,7 @@ import WeeklyRecap from '../components/WeeklyRecap.jsx'
 import NotesCard from '../components/NotesCard.jsx'
 import NotesLinker from '../components/NotesLinker.jsx'
 import { SymbolInput, SymbolIcon, norm } from '../components/Symbols.jsx'
+import { useParamCats, catOf } from '../components/Params.jsx'
 
 // Поля плана. Старые поля (focus, levels, rules, goals, review, checklist)
 // остаются в базе нетронутыми, просто не показываются на странице.
@@ -99,6 +100,12 @@ const sign = (n) => (n == null ? '' : n > 0 ? 'pos' : n < 0 ? 'neg' : '')
 // BE — цифры оранжевые, как плашка результата
 const numCls = (c, n) => (c && c.closed && c.res === 'be' ? 'be-num' : sign(n))
 
+const PLAN_TABS = [
+  ['details', 'Детали плана и сетапы', 'M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 8h5M5.5 11h5'],
+  ['review', 'Разбор плана', 'M2.5 3.5h7M2.5 6.5h5M2.5 9.5h4M10 13.5l-.5-2.5 5-5 2 2-5 5z'],
+  ['trades', 'Сделки', 'M6.5 9.5l3-3M5 11a2.5 2.5 0 010-3.5l1.5-1.5M11 5a2.5 2.5 0 010 3.5L9.5 10'],
+]
+
 function PlanEditor({ plan, onDelete, go }) {
   const [p, setP] = useState(() => pick(plan))
   // null — окно закрыто, иначе { trade, isNew }
@@ -158,49 +165,111 @@ function PlanEditor({ plan, onDelete, go }) {
     update({ updates: latest.current.updates.map((u) => (u.id === id ? { ...u, ...patch } : u)) })
   const removeUpdate = (id) => update({ updates: latest.current.updates.filter((u) => u.id !== id) })
 
+  const cats = useParamCats()
+  const [tab, setTabState] = useState(() => {
+    try { const v = sessionStorage.getItem('plantab:' + plan.id); return PLAN_TABS.some((x) => x[0] === v) ? v : 'details' } catch { return 'details' }
+  })
+  const setTab = (v) => { setTabState(v); try { sessionStorage.setItem('plantab:' + plan.id, v) } catch {} }
+
+  // Сводка по сделкам плана: направление, модели входа и их типы, итоги
+  const info = useMemo(() => {
+    const real = attached.filter((t) => !isMissed(t))
+    const sides = new Set(real.map((t) => (t.side === 'short' ? 'short' : 'long')))
+    const models = new Map()
+    for (const t of real) {
+      const m = t.params?.entryModel
+      if (!m) continue
+      models.set(m, (models.get(m) || 0) + 1)
+    }
+    const list = [...models].map(([name, n]) => ({ name, n, cat: catOf(cats, 'entryModel', name) })).sort((x, y) => y.n - x.n)
+    const types = [...new Set(list.map((m) => m.cat).filter(Boolean))]
+    return { sides, list, types, s: summarize(attached) }
+  }, [attached, cats])
+  const end = new Date(fromIso(plan.weekStart))
+  end.setDate(end.getDate() + 6)
+  const created = plan.createdAt && plan.createdAt > 9.5e11 ? new Date(plan.createdAt) : null
+
   return (
     <>
-      <div className="toolbar" style={{ alignItems: 'flex-end' }}>
-        <SymbolInput
-          style={{ maxWidth: 280 }}
-          value={p.symbol}
-          onChange={(v) => update({ symbol: v })}
-          placeholder="Выбери инструмент"
-        />
-        <label style={{ width: 200 }}>
-          Weekly Result
-          <select
-            className={'res ' + p.result}
-            value={p.result}
-            onChange={(e) => update({ result: e.target.value })}
-          >
-            <option value="">Итог: не выбран</option>
-            <option value="profit">Прибыльная</option>
-            <option value="loss">Убыточная</option>
-            <option value="be">Безубыточная</option>
-          </select>
-        </label>
-        <label style={{ width: 240 }}>
-          Narrative Result
-          <select
-            className={'res ' + ({ worked: 'profit', failed: 'loss', progress: 'prog' }[p.narrative] || '')}
-            value={p.narrative}
-            onChange={(e) => update({ narrative: e.target.value })}
-          >
-            <option value="">Не выбран</option>
-            <option value="worked">Отработал</option>
-            <option value="failed">Не отработал</option>
-            <option value="progress">В процессе отработки</option>
-          </select>
-        </label>
-        <span className="spacer" />
-        <button onClick={startTrade}>+ Добавить трейд</button>
+      <div className="pl-tabs" role="tablist" aria-label="Разделы плана">
+        {PLAN_TABS.map(([id, label, icon]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={'pl-tab' + (tab === id ? ' active' : '')} onClick={() => setTab(id)}>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={icon} fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            {label}
+            {id === 'trades' && attached.length > 0 && <span className="pl-badge">{attached.length}</span>}
+          </button>
+        ))}
       </div>
 
-      <TradesList trades={attached} onAdd={startTrade}onOpen={(t) => go('trades', { tradeId: t.id, back: { weekStart: plan.weekStart, planId: plan.id } })} />
+      {tab === 'details' && (
+        <div className="pl-grid">
+          <section className="card pl-main">
+            <div className="pl-col">
+              <h2>Детали плана</h2>
+              <div className="pl-row"><span>Narrative Result</span>
+                <select className={'res ' + ({ worked: 'profit', failed: 'loss', progress: 'prog' }[p.narrative] || '')} value={p.narrative} onChange={(e) => update({ narrative: e.target.value })}>
+                  <option value="">Не выбран</option>
+                  <option value="worked">Отработал</option>
+                  <option value="failed">Не отработал</option>
+                  <option value="progress">В процессе отработки</option>
+                </select>
+              </div>
+              <div className="pl-row"><span>Weekly Result</span>
+                <select className={'res ' + p.result} value={p.result} onChange={(e) => update({ result: e.target.value })}>
+                  <option value="">Итог: не выбран</option>
+                  <option value="profit">Прибыльная</option>
+                  <option value="loss">Убыточная</option>
+                  <option value="be">Безубыточная</option>
+                </select>
+              </div>
+              <div className="pl-row"><span>Пара</span>
+                <SymbolInput className="pl-sym" value={p.symbol} onChange={(v) => update({ symbol: v })} placeholder="Выбери инструмент" />
+              </div>
+              <div className="pl-row"><span>Направление</span>
+                <b>{info.sides.size === 0 ? <i className="pl-dim">по сделкам</i> : [...info.sides].map((x) => <span key={x} className={'pl-dir ' + x}>{x === 'long' ? '↗ Лонг' : '↘ Шорт'}</span>)}</b>
+              </div>
+              <div className="pl-row"><span>Таймфреймы</span><b>W1 · D1 · H4</b></div>
+              <div className="pl-row"><span>Неделя</span><b>{weekLabel(plan.weekStart)}</b></div>
+              <div className="pl-row"><span>Действителен до</span><b>{end.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' })}</b></div>
+              {created && <div className="pl-row"><span>Создан</span><b>{created.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })}</b></div>}
+            </div>
+            <div className="pl-col">
+              <h2>Сетапы по сделкам</h2>
+              <div className="pl-row"><span>Тип</span><b>{info.types.length ? info.types.join(' · ') : <i className="pl-dim">не выбран</i>}</b></div>
+              <div className="pl-row top"><span>Entry Model</span>
+                <b className="pl-models">{info.list.length ? info.list.map((m) => <span key={m.name} className="pl-model">{m.name}{m.n > 1 && <i>×{m.n}</i>}</span>) : <i className="pl-dim">появятся из сделок плана</i>}</b>
+              </div>
+              <div className="pl-box">
+                <div className="pl-box-t">Как это заполняется</div>
+                <div className="pl-box-s">Тип и Entry Model берутся из сделок этого плана (вкладка «Сделки»), вручную вводить не нужно.</div>
+              </div>
+            </div>
+          </section>
 
-      <NotesLinker kind="plan" id={plan.id} go={go} />
+          <aside className="pl-side">
+            <div className="card">
+              <h2>Итоги плана</h2>
+              {info.s.total + info.s.missed === 0 ? <div className="pl-box-s">Сделок в плане пока нет.</div> : (
+                <>
+                  <TradeCounts total={info.s.total} win={info.s.winCount} loss={info.s.lossCount} be={info.s.beCount} open={info.s.open} missed={info.s.missed} />
+                  <div className="pl-stats">
+                    <div><span>PnL</span><b className={sign(info.s.pctTotal ?? info.s.totalPnl)}>{info.s.pctTotal != null ? (info.s.pctTotal > 0 ? '+' : '') + fmt(info.s.pctTotal) + '%' : money(info.s.totalPnl)}</b></div>
+                    <div><span>Ср. R</span><b className={sign(info.s.avgR)}>{info.s.avgR == null ? '—' : fmt(info.s.avgR)}</b></div>
+                    <div><span>Винрейт</span><b>{info.s.winrate == null ? '—' : fmt(info.s.winrate, 0) + '%'}</b></div>
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="card">
+              <h2>Заметки</h2>
+              <NotesLinker kind="plan" id={plan.id} go={go} />
+            </div>
+          </aside>
+        </div>
+      )}
 
+      {tab === 'review' && (
+        <>
       <h3 className="section-title">Pre-Session</h3>
       <div className="row3">
         <ShotCard title="W1" {...shot('w1')} />
@@ -249,6 +318,22 @@ function PlanEditor({ plan, onDelete, go }) {
         />
         <WeeklyRecap symbol={p.symbol} weekStart={plan.weekStart} />
       </div>
+
+        </>
+      )}
+
+      {tab === 'trades' && (
+        <>
+          <div className="toolbar">
+            <span className="subtle">Сделки этого плана</span>
+            <span className="spacer" />
+            <button onClick={startTrade}>+ Добавить трейд</button>
+          </div>
+          {attached.length === 0 ? <div className="card empty">Сделок в плане пока нет.</div> : (
+            <TradesList trades={attached} onAdd={startTrade} onOpen={(t) => go('trades', { tradeId: t.id, back: { weekStart: plan.weekStart, planId: plan.id } })} />
+          )}
+        </>
+      )}
 
       <div className="plan-footer">
         <button className="danger" onClick={() => confirm('Удалить этот план?') && onDelete()}>Удалить план</button>
