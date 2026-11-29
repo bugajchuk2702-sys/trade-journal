@@ -364,6 +364,7 @@ export default function Performance({ go }) {
 
       {NOTE_MODES.has(mode) && <PrevRecs mode={mode} prevFrom={rangeOf(mode, shift(mode, anchor, -1), custom)[0]} />}
 
+      {mode !== 'week' && (
       <div className="perf-cols">
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Планы за период</h2>
@@ -424,6 +425,7 @@ export default function Performance({ go }) {
         <More total={inPeriod.length} open={openTrades} onToggle={() => setOpenTrades((o) => !o)} />
       </section>
       </div>
+      )}
 
       {mode === 'week' && <Recap from={from} />}
 
