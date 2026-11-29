@@ -14,14 +14,10 @@ import { SymbolIcon } from '../../components/Symbols.jsx'
 const pOf = (key) => PARAMS.find((p) => p.key === key)
 const GROUPS = [
   { id: 'symbol', title: 'Пары', dynamic: true, get: (t) => t.symbol }, // список берётся из самих сделок
-  { id: 'pointA', title: 'Point A', def: pOf('pointA'), get: (t) => t.params?.pointA },
-  { id: 'pointB', title: 'Point B', def: pOf('pointB'), get: (t) => t.params?.pointB },
   { id: 'style', title: 'Trading Style', def: STYLE, get: (t) => t.style },
   { id: 'positionType', title: 'Position Type', def: pOf('positionType'), get: (t) => t.params?.positionType },
   { id: 'side', title: 'Direction', fixed: [['long', 'Long', 'pos'], ['short', 'Short', 'neg']], get: (t) => t.side },
-  { id: 'priceDelivery', title: 'Price Delivery', def: pOf('priceDelivery'), get: (t) => t.params?.priceDelivery },
   { id: 'entryModel', title: 'Entry Model', def: pOf('entryModel'), get: (t) => t.params?.entryModel },
-  { id: 'entryTf', title: 'Entry TF', def: pOf('entryTf'), get: (t) => t.params?.entryTf },
 ]
 
 // Сводка по набору сделок: только закрытые (с результатом)
