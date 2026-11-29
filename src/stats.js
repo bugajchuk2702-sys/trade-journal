@@ -22,12 +22,17 @@ export const resOf = (t, pnl) => (RESULTS.includes(t.result) ? t.result : pnl > 
 export function calcTrade(t) {
   // Новая схема: PnL в долларах, риск в % от счёта, размер счёта запоминается в сделке
   if (has(t.pnlUsd)) {
-    const pnl = toNum(t.pnlUsd)
+    // PNL, $ — результат сделки до расходов. Комиссия всегда вычитается (знак не важен),
+    // своп берётся как вписан: минус — списали, плюс — начислили. Всё остальное (статистика, счета, R) считается уже по чистому результату.
+    const gross = toNum(t.pnlUsd)
+    const commission = Math.abs(toNum(t.commission) || 0)
+    const swap = toNum(t.swap) || 0
+    const pnl = gross - commission + swap
     const acc = toNum(t.accountSize) || 0
     const risk = toNum(t.riskPct) || 0
     const netPct = acc > 0 ? (pnl / acc) * 100 : null
     const r = acc > 0 && risk > 0 ? pnl / ((acc * risk) / 100) : null
-    return { closed: true, res: resOf(t, pnl), pnl, r, netPct }
+    return { closed: true, res: resOf(t, pnl), pnl, gross, commission, swap, r, netPct }
   }
   const entry = Number(t.entry)
   const exit = t.exit === '' || t.exit == null ? null : Number(t.exit)
@@ -62,7 +67,8 @@ export function summarize(all) {
   const totalPnl = closed.reduce((s, t) => s + t.pnl, 0)
   const grossWin = wins.reduce((s, t) => s + t.pnl, 0)
   const grossLoss = Math.abs(losses.reduce((s, t) => s + t.pnl, 0))
-  const fees = closed.reduce((s, t) => s + (Number(t.fees) || 0), 0)
+  const fees = closed.reduce((s, t) => s + (Number(t.fees) || 0) + (t.commission || 0), 0) // комиссии (в т.ч. старое поле fees)
+  const swaps = closed.reduce((s, t) => s + (t.swap || 0), 0)
 
   const rs = closed.filter((t) => t.r != null).map((t) => t.r)
   const avgR = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null
@@ -134,6 +140,7 @@ export function summarize(all) {
     winrate: wins.length + losses.length ? (wins.length / (wins.length + losses.length)) * 100 : null, // без BE
     totalPnl,
     fees,
+    swaps,
     expectancy: closed.length ? totalPnl / closed.length : null,
     profitFactor: grossLoss > 0 ? grossWin / grossLoss : grossWin > 0 ? Infinity : null,
     avgWin: wins.length ? grossWin / wins.length : null,

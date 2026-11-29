@@ -32,6 +32,8 @@ export const emptyForm = () => ({
   accountSize: '',
   riskPct: '',
   pnlUsd: '',
+  commission: '',
+  swap: '',
   result: '', // '' = по PnL, иначе win / loss / be — как решил сам трейдер
   params: {},
   w1: '',
@@ -84,6 +86,8 @@ const formToTrade = (f, hidePlan) => ({
   accountSize: f.accountSize,
   riskPct: f.riskPct,
   pnlUsd: f.pnlUsd,
+  commission: f.commission,
+  swap: f.swap,
   result: f.result || '',
   params: f.params || {},
   w1: f.w1,
@@ -110,7 +114,7 @@ export function TradeForm({ initial, tradeId, go, onSave, onClose, hidePlan }) {
   const timer = useRef(null)
   const saveRef = useRef(onSave)
   saveRef.current = onSave
-  const net = calcTrade({ pnlUsd: f.pnlUsd, accountSize: f.accountSize, riskPct: f.riskPct })
+  const net = calcTrade({ pnlUsd: f.pnlUsd, commission: f.commission, swap: f.swap, accountSize: f.accountSize, riskPct: f.riskPct })
   const auto = net.closed ? resOf({}, net.pnl) : '' // что получилось бы по знаку PnL
 
   const flush = () => {
@@ -182,6 +186,18 @@ export function TradeForm({ initial, tradeId, go, onSave, onClose, hidePlan }) {
           <option value="missed">Missed — не считать в статистике</option>
         </select>
       </label>
+      <div className="c4 pair">
+        <label>Commission, $
+          <input type="text" inputMode="decimal" autoComplete="off" value={f.commission} onChange={set('commission')} placeholder="3.5" title="Всегда вычитается из результата, минус вводить не нужно" />
+        </label>
+        <label>Swap, $
+          <input type="text" inputMode="decimal" autoComplete="off" value={f.swap} onChange={set('swap')} placeholder="-1.2" title="Как в отчёте брокера: минус — списали, плюс — начислили" />
+        </label>
+      </div>
+      <div className="c4 netres" title={net.closed ? `PnL ${fmt(net.gross)} $ − комиссия ${fmt(net.commission)} $ ${net.swap < 0 ? '−' : '+'} своп ${fmt(Math.abs(net.swap))} $` : ''}>
+        <span className="plabel">Net PnL, $</span>
+        <div className={'netres-val ' + (net.pnl > 0 ? 'pos' : net.pnl < 0 ? 'neg' : '')}>{net.closed ? signed(net.pnl, 2, ' $') : '—'}</div>
+      </div>
 
       <ParamsBlock value={f.params} onChange={(v) => upd({ params: v })} />
       <div className="wide form-sec">Скриншоты</div>
@@ -405,7 +421,7 @@ export default function Trades({ params = {}, go }) {
                       <td className={'left ' + t.side}>{t.side === 'long' ? 'Лонг' : 'Шорт'}</td>
                       {hasNums && <td className="left">{hasResult(t) ? <ResultPill c={c} /> : <span className="subtle">—</span>}</td>}
                       {hasNums && <td>{toNum(t.riskPct) == null ? '—' : String(+toNum(t.riskPct).toFixed(2)).replace('.', ',') + '%'}</td>}
-                      {hasNums && <td className={numCls(c, c.pnl)}>{c.closed ? fmt(c.pnl) + ' $' : '—'}</td>}
+                      {hasNums && <td className={numCls(c, c.pnl)} title={c.closed && (c.commission || c.swap) ? `PnL ${fmt(c.gross)} $ · комиссия −${fmt(c.commission)} $ · своп ${c.swap > 0 ? '+' : ''}${fmt(c.swap)} $` : undefined}>{c.closed ? fmt(c.pnl) + ' $' : '—'}</td>}
                       {hasNums && <td className={numCls(c, c.netPct)}>{c.netPct == null ? '—' : signed(c.netPct, 2, '%')}</td>}
                       {hasNums && <td className={numCls(c, c.r)}>{fmt(c.r)}</td>}
                       <td>
