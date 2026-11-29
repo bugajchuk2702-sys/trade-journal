@@ -165,18 +165,24 @@ export function SymbolsCard({ trades }) {
       if (!m.has(t.symbol)) m.set(t.symbol, [])
       m.get(t.symbol).push(c)
     }
-    return [...m].map(([symbol, l]) => ({ symbol, ...agg(l) })).sort((a, b) => b.n - a.n || b.v - a.v).slice(0, 5)
+    return [...m]
+      .map(([symbol, l]) => {
+        const a = agg(l)
+        return { symbol, ...a, rate: a.win + a.loss ? (a.win / (a.win + a.loss)) * 100 : null }
+      })
+      .sort((a, b) => b.n - a.n || (b.rate ?? -1) - (a.rate ?? -1))
+      .slice(0, 5)
   }, [trades])
   return (
     <div className="card side-card">
-      <div className="q-head"><h2>Инструменты</h2></div>
+      <div className="q-head"><h2>Инструменты</h2><span className="q-n">винрейт</span></div>
       {rows.length === 0 ? <div className="empty">Появится после первых закрытых сделок</div> : (
         <div className="sy">
           {rows.map((r) => (
             <div className="sy-row" key={r.symbol}>
               <span className="symcell"><SymbolIcon symbol={r.symbol} size={22} />{r.symbol}</span>
               <span className="sy-c">{r.n} · {r.win}W/{r.loss}L</span>
-              <span className={'sy-v ' + sign(r.v)}>{r.text}</span>
+              <span className={'sy-v ' + (r.rate == null ? '' : r.rate >= 50 ? 'pos' : 'neg')} title={'Результат по паре: ' + r.text}>{r.rate == null ? '—' : fmt(r.rate, 0) + '%'}</span>
             </div>
           ))}
         </div>
