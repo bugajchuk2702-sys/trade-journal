@@ -116,7 +116,7 @@ function agg(list) {
 
 const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
-// Результат по дням недели (по дню открытия сделки): полоса вправо — плюс, влево — минус
+// Винрейт по дням недели (по дню открытия сделки; BE в винрейт не входят, как и везде в журнале)
 export function WeekdayCard({ trades }) {
   const days = useMemo(() => {
     const by = WD.map(() => [])
@@ -126,24 +126,28 @@ export function WeekdayCard({ trades }) {
       if (!c.closed) continue
       by[(new Date(t.openedAt).getDay() + 6) % 7].push(c)
     }
-    const rows = by.map((l, i) => ({ name: WD[i], ...agg(l) }))
-    const shown = rows.filter((r, i) => i < 5 || r.n > 0)
-    const max = Math.max(...shown.map((r) => Math.abs(r.v)), 0.0001)
-    return { shown, max, any: rows.some((r) => r.n > 0) }
+    const rows = by.map((l, i) => {
+      const a = agg(l)
+      return { name: WD[i], ...a, rate: a.win + a.loss ? (a.win / (a.win + a.loss)) * 100 : null }
+    })
+    return { shown: rows.filter((r, i) => i < 5 || r.n > 0), any: rows.some((r) => r.n > 0) }
   }, [trades])
   return (
     <div className="card side-card">
-      <div className="q-head"><h2>По дням недели</h2></div>
+      <div className="q-head"><h2>По дням недели</h2><span className="q-n">винрейт</span></div>
       {!days.any ? <div className="empty">Появится после первых закрытых сделок</div> : (
         <div className="wd">
-          {days.shown.map((r) => (
-            <div className="wd-row" key={r.name} title={r.n ? `${r.n} сделок: ${r.win} win / ${r.loss} loss` : 'Сделок нет'}>
-              <span className="wd-n">{r.name}</span>
-              <span className="wd-track"><i className={sign(r.v)} style={{ width: (Math.abs(r.v) / days.max) * 100 + '%' }} /></span>
-              <span className={'wd-v ' + sign(r.v)}>{r.n ? r.text : '—'}</span>
-              <span className="wd-c">{r.n}</span>
-            </div>
-          ))}
+          {days.shown.map((r) => {
+            const tone = r.rate == null ? '' : r.rate >= 50 ? 'pos' : 'neg'
+            return (
+              <div className="wd-row" key={r.name} title={r.n ? `${r.n} сделок: ${r.win} win / ${r.loss} loss, остальные BE. Результат дня: ${r.text}` : 'Сделок нет'}>
+                <span className="wd-n">{r.name}</span>
+                <span className="wd-track"><i className={tone} style={{ width: (r.rate || 0) + '%' }} /></span>
+                <span className={'wd-v ' + tone}>{r.rate == null ? '—' : fmt(r.rate, 0) + '%'}</span>
+                <span className="wd-c">{r.n}</span>
+              </div>
+            )
+          })}
         </div>
       )}
     </div>
