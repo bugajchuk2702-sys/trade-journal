@@ -172,7 +172,7 @@ export default function App() {
 
 
       <main className="main">
-        <div className="main-inner">
+        <div className={'main-inner' + (view.tab === 'strategy' ? ' wide' : '')}>
           <Page go={go} params={view.params} />
         </div>
       </main>

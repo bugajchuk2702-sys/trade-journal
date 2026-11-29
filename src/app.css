@@ -1628,3 +1628,7 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 :root:not([data-style='ow']) .nav .tabs .tab.feat.active { color: var(--accent); }
 :root[data-style='ow'] .nav .tabs .tab.feat:not(.active) { background: rgba(255, 159, 28, 0.14); }
 :root[data-style='ow'] .nav .tabs .tab.feat.active { color: #101722; }
+
+/* Strategy занимает всю ширину окна */
+.main-inner.wide { max-width: none; padding-left: 32px; padding-right: 32px; }
+@media (max-width: 700px) { .main-inner.wide { padding-left: 16px; padding-right: 16px; } }
