@@ -1644,3 +1644,6 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 .strat-card, .strat-ct { white-space: normal; }
 @media (max-width: 1500px) { .g-methodology .strat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1000px) { .strat-card { font-size: 18px; } }
+.tt-p { color: #3b94e0; font-weight: 700; }
+:root[data-style='ow'] .tt-p { color: #5bb4ff; }
+@media (min-width: 1000px) { .mt-overview.has-narr { grid-template-columns: 1.6fr repeat(6, minmax(0, 1fr)) 2.3fr; column-gap: 14px; } }

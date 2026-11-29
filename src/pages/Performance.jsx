@@ -13,7 +13,7 @@ import AnimNum from '../AnimNum.jsx'
 import { ResultPill } from './Trades.jsx'
 import { useAccounts } from './data/accounts.js'
 import { overviewOf } from './data/overview.js'
-import { numCls, sign, signed } from './data/ui.jsx'
+import { numCls, pct, sign, signed } from './data/ui.jsx'
 
 // Performance: итоги за период — сводка, планы, ошибки/заметки и сделки
 const MODES = [['week', 'Неделя'], ['month', 'Месяц'], ['quarter', 'Квартал'], ['custom', 'Свой']]
@@ -270,6 +270,15 @@ export default function Performance({ go }) {
       .sort((a, b) => (a.weekStart < b.weekStart ? 1 : a.weekStart > b.weekStart ? -1 : (a.createdAt || 0) - (b.createdAt || 0)))
   }, [plans, from.getTime(), to.getTime()]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Отработка нарративов за период: по планам периода (Narrative Result), без привязки к счёту
+  const narr = useMemo(() => {
+    const worked = periodPlans.filter((p) => p.narrative === 'worked').length
+    const failed = periodPlans.filter((p) => p.narrative === 'failed').length
+    const progress = periodPlans.filter((p) => p.narrative === 'progress').length
+    const decided = worked + failed
+    return { worked, failed, progress, total: worked + failed + progress, rate: decided ? (worked / decided) * 100 : null }
+  }, [periodPlans])
+
   // Итоги по каждому плану: его сделки (с учётом выбранного счёта), без привязки к периоду
   const planStats = useMemo(() => {
     const out = {}
@@ -319,11 +328,11 @@ export default function Performance({ go }) {
       </section>
 
       <section className="card">
-        {counted.length === 0 ? (
+        {counted.length === 0 && narr.total === 0 ? (
           <div className="empty">Нет сделок за этот период</div>
         ) : (
-          <div className="recap-metrics acc-overview mt-overview" style={{ marginBottom: 0 }}>
-            {overview.map(([label, value, cls, sub]) => (
+          <div className={'recap-metrics acc-overview mt-overview' + (counted.length ? ' has-narr' : '')} style={{ marginBottom: 0 }}>
+            {(counted.length ? overview : []).map(([label, value, cls, sub]) => (
               <div className="m" key={label}>
                 <div className="l">{label}</div>
                 <div className={'v ' + cls}>
@@ -332,6 +341,23 @@ export default function Performance({ go }) {
               </div>
               </div>
             ))}
+            <div className="m" key="narr" title="Отработка нарративов: доля планов периода с итогом «Отработал» среди «Отработал» и «Не отработал». «В процессе» в процент не входит.">
+              <div className="l">Narratives</div>
+              <div className="v">
+                <AnimNum value={narr.rate == null ? '—' : pct(narr.rate, 1)} />
+                {narr.total > 0 && (
+                  <span className="v-sub"><span className="tt-sep">|</span>
+                    <div className="tt-row">
+                      <span className="tt-g" title="Отработал">{narr.worked}</span>
+                      <span className="tt-sl">/</span>
+                      <span className="tt-r" title="Не отработал">{narr.failed}</span>
+                      <span className="tt-sl">/</span>
+                      <span className="tt-p" title="В процессе отработки">{narr.progress}</span>
+                    </div>
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </section>
