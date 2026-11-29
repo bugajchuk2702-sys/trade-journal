@@ -1761,7 +1761,7 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 .last-t td.sub { color: var(--text-2); }
 .last-t td.long { color: var(--green); } .last-t td.short { color: var(--red); }
 .last-t tbody tr:last-child td { border-bottom: 0; }
-.cal-row { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: stretch; }
+.cal-row { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 460px); gap: 16px; align-items: stretch; }
 .cal-row > .calendar { min-width: 0; }
 .cal-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .cal-side .side-card { flex: 1; padding: 18px 20px; }
