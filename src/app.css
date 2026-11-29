@@ -1790,3 +1790,22 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 @media (max-width: 1000px) { .dash-row { grid-template-columns: minmax(0, 1fr); } .q-body { grid-template-columns: 1fr; justify-items: center; } .q-box { width: 100%; } .cal-side { flex-direction: column; } }
 .q-foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--text-2); line-height: 1.45; }
 .q-foot b { color: var(--text); font-weight: 600; }
+
+/* плотнее: кольцо крупнее, расшифровка и таблица занимают всю высоту карточек */
+.q-body { grid-template-columns: 190px minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.q-ring { width: 190px; height: 190px; align-self: center; }
+.q-score { font-size: 54px; }
+.q-label { font-size: 13px; }
+.q-box { display: flex; flex-direction: column; padding: 14px 18px 16px; }
+.q-box-t { margin-bottom: 4px; }
+.q-row { flex: 1; align-content: center; padding-top: 0; }
+.q-bar { height: 6px; }
+.q-name { font-size: 15px; } .q-v { font-size: 15px; }
+.last-card { display: flex; flex-direction: column; }
+.last-card .tablewrap { flex: 1; display: flex; }
+.last-card .last-t { height: 100%; }
+.last-t td, .last-t th { padding-left: 14px; padding-right: 14px; }
+.last-t thead th { height: 1px; }
+.last-t td { font-size: 15px; }
+:root[data-style='ow'] .q-score { font-size: 68px; }
+@media (max-width: 1000px) { .q-body { grid-template-columns: 1fr; justify-items: center; } }
