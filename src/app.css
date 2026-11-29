@@ -1857,3 +1857,9 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 .pl-main { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 .pl-row select, .pl-row select.res, .pl-row .pl-sym { width: 184px; min-width: 0; max-width: 100%; flex: none; }
 .pl-row { gap: 12px; }
+
+/* Проверка шрифтов и вёрстки: подписи не обрезаются на узких экранах */
+.mt-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
+.calendar { container-type: inline-size; }
+.cc-short { display: none; }
+@container (max-width: 740px) { .cc-full { display: none; } .cc-short { display: inline; } }

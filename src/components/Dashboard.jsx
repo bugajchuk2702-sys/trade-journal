@@ -78,7 +78,7 @@ function PnlCalendar({ days, y, m }) {
       <span key={d} className={cls} title={rest ? 'Выходной' : undefined}>
         <span className="cal-top">
           <span className="cal-n">{d}</span>
-          {e && <span className="cal-cnt">{tradesWord(e.n)}</span>}
+          {e && <span className="cal-cnt"><span className="cc-full">{tradesWord(e.n)}</span><span className="cc-short">{e.n} сд.</span></span>}
         </span>
         {e && <span className="cal-v">{dayText(e)}</span>}
       </span>
