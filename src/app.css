@@ -1632,3 +1632,15 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 /* Strategy занимает всю ширину окна */
 .main-inner.wide { max-width: none; padding-left: 32px; padding-right: 32px; }
 @media (max-width: 700px) { .main-inner.wide { padding-left: 16px; padding-right: 16px; } }
+
+/* Strategy: крупнее текст в карточках и заголовках блоков */
+.strat-card { min-height: 92px; padding: 16px 18px; font-size: 19px; line-height: 1.3; gap: 10px; }
+.strat-dot { width: 9px; height: 9px; margin-top: 8px; }
+.strat-gh { margin-bottom: 14px; }
+.strat-gh h3 { font-size: 14px; padding: 7px 14px; }
+.strat-gh .ghost { font-size: 18px; padding: 4px 14px; }
+.strat-cards { gap: 12px; }
+.strat-none { font-size: 15px; }
+.strat-card, .strat-ct { white-space: normal; }
+@media (max-width: 1500px) { .g-methodology .strat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .strat-card { font-size: 18px; } }
