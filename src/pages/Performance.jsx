@@ -261,7 +261,7 @@ export default function Performance({ go }) {
     [all, acc, from.getTime(), to.getTime()] // eslint-disable-line react-hooks/exhaustive-deps
   )
   const counted = useMemo(() => inPeriod.filter((t) => !isMissed(t)), [inPeriod])
-  const overview = useMemo(() => overviewOf(counted), [counted])
+  const overview = useMemo(() => overviewOf(counted).filter(([l]) => l !== 'Avg RR' && l !== 'Profit factor'), [counted])
 
   // План относится к периоду, если его неделя (пн–вс) пересекается с периодом
   const periodPlans = useMemo(() => {
