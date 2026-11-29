@@ -87,11 +87,11 @@ function useSegThumb(dep) {
 
 function useStyle() {
   const [style, setStyle] = useState(() => {
-    try { const v = localStorage.getItem('style'); return v === 'ow' ? v : 'apple' } catch { return 'apple' }
+    try { const v = localStorage.getItem('style'); return v === 'ow' || v === 'tc' ? v : 'apple' } catch { return 'apple' }
   })
   useEffect(() => {
     const el = document.documentElement
-    if (style === 'ow') el.dataset.style = style
+    if (style === 'ow' || style === 'tc') el.dataset.style = style
     else el.removeAttribute('data-style')
     try { localStorage.setItem('style', style) } catch {}
   }, [style])
@@ -158,12 +158,13 @@ export default function App() {
         <div className="tabs stylesw" title="Стиль оформления">
           <button className={'tab' + (style === 'apple' ? ' active' : '')} onClick={() => setStyle('apple')}>Apple</button>
           <button className={'tab' + (style === 'ow' ? ' active' : '')} onClick={() => setStyle('ow')}>Hero</button>
+          <button className={'tab' + (style === 'tc' ? ' active' : '')} onClick={() => setStyle('tc')}>Pro</button>
         </div>
         {style === 'ow' ? (
           <button className="icon-btn theme-btn" onClick={toggleOwTheme} title={'Тема Hero: ' + (owTheme === 'light' ? 'светлая — нажми, чтобы включить тёмную' : 'тёмная — нажми, чтобы включить светлую')}>
             {owTheme === 'light' ? 'Светлая' : 'Тёмная'}
           </button>
-        ) : (
+        ) : style === 'tc' ? null : (
           <button className="icon-btn theme-btn" onClick={nextTheme} title={'Тема: ' + ({ auto: 'как в системе', light: 'светлая', dark: 'тёмная' })[theme]}>
             {THEME_ICON[theme]}
           </button>

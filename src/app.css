@@ -1647,3 +1647,75 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 .tt-p { color: #3b94e0; font-weight: 700; }
 :root[data-style='ow'] .tt-p { color: #5bb4ff; }
 @media (min-width: 1000px) { .mt-overview.has-narr { grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr)) 2.3fr; column-gap: 14px; } }
+
+/* ===== Стиль Pro: чёрный фон, боковое меню слева, рамочные карточки (data-style='tc') ===== */
+:root[data-style='tc'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0b0b0d;
+  --surface-2: rgba(255, 255, 255, 0.065);
+  --surface-3: rgba(255, 255, 255, 0.035);
+  --text: #f4f4f5;
+  --text-2: #a0a0a8;
+  --text-3: #62626b;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-2: rgba(255, 255, 255, 0.22);
+  --accent: #7b6cff;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(123, 108, 255, 0.22);
+  --green: #19d08a;
+  --green-fill: #19d08a;
+  --green-soft: rgba(25, 208, 138, 0.16);
+  --red: #ff4d6a;
+  --red-fill: #ff4d6a;
+  --red-soft: rgba(255, 77, 106, 0.16);
+  --orange: #f5a524;
+  --orange-fill: #f5a524;
+  --orange-soft: rgba(245, 165, 36, 0.18);
+  --be: #f5a524;
+  --be-soft: rgba(245, 165, 36, 0.18);
+  --seg-active: #1c1c21;
+  --nav-bg: #050506;
+  --shadow: none;
+  --shadow-hover: none;
+}
+:root[data-style='tc'] .card { border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+:root[data-style='tc'] button { border-radius: 8px; }
+:root[data-style='tc'] input,
+:root[data-style='tc'] select,
+:root[data-style='tc'] textarea { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); background-color: transparent; }
+:root[data-style='tc'] input:focus,
+:root[data-style='tc'] select:focus,
+:root[data-style='tc'] textarea:focus { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft); }
+:root[data-style='tc'] .page-title h2 { font-size: 34px; letter-spacing: -0.035em; }
+:root[data-style='tc'] .logo { background: transparent; box-shadow: none; border: 1.5px solid var(--text); border-radius: 50%; }
+:root[data-style='tc'] .logo svg { stroke: var(--text); width: 14px; height: 14px; }
+:root[data-style='tc'] .icon-btn { border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-style='tc'] .main-inner { animation: none; }
+
+/* боковое меню (на узком экране остаётся обычной шапкой) */
+@media (min-width: 901px) {
+  :root[data-style='tc'] .shell { flex-direction: row; }
+  :root[data-style='tc'] .nav {
+    flex: none; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px;
+    width: 232px; height: 100vh; padding: 16px 12px; overflow-y: auto;
+    border-bottom: 0; border-right: 1px solid var(--line);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  :root[data-style='tc'] .nav > * { flex-shrink: 0; }
+  :root[data-style='tc'] .nav .spacer { flex: 1 1 auto; min-height: 12px; }
+  :root[data-style='tc'] .brand { padding: 6px 8px 14px; font-size: 17px; border-radius: 8px; }
+  :root[data-style='tc'] .nav .tabs:not(.stylesw) { flex-direction: column; gap: 3px; padding: 0; background: transparent; border-radius: 0; }
+  :root[data-style='tc'] .nav .tabs:not(.stylesw) .tab { text-align: left; padding: 10px 12px; font-size: 15px; border-radius: 8px; }
+  :root[data-style='tc'] .nav .tabs .tab.active { background: var(--seg-active); color: var(--text); box-shadow: none; }
+  :root[data-style='tc'] .nav .tabs::before { display: none; }
+  :root[data-style='tc'] .nav .tabs .tab.feat:not(.active) { background: rgba(245, 165, 36, 0.07); box-shadow: inset 0 0 0 1px rgba(245, 165, 36, 0.45); color: #f5a524; }
+  :root[data-style='tc'] .nav .tabs .tab.feat.active { background: rgba(245, 165, 36, 0.16); box-shadow: inset 0 0 0 1px rgba(245, 165, 36, 0.6); color: #f5a524; }
+  :root[data-style='tc'] .cloud-st { justify-content: flex-start; width: 100%; border-radius: 8px; }
+  :root[data-style='tc'] .status { flex: none; width: 100%; padding: 0 4px; align-items: flex-start; }
+  :root[data-style='tc'] .status .dot { margin-top: 5px; }
+  :root[data-style='tc'] .status-text { white-space: normal; overflow: visible; line-height: 1.35; }
+  :root[data-style='tc'] .stylesw { display: flex; padding: 3px; border-radius: 8px; background: var(--surface-2); }
+  :root[data-style='tc'] .stylesw .tab { flex: 1; text-align: center; padding: 5px 4px; font-size: 12.5px; border-radius: 6px; }
+  :root[data-style='tc'] .main { flex: 1; min-width: 0; height: 100vh; }
+}
