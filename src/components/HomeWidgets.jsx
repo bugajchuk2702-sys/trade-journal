@@ -67,12 +67,10 @@ export function LastTrades({ trades, go }) {
     () => trades.filter((t) => !isMissed(t) && hasResult(t) && t.openedAt).sort(byOpenedDesc).slice(0, 5).map((t) => ({ t, c: calcTrade(t) })),
     [trades]
   )
-  const sum = rows.reduce((s, { c }) => s + (c.pnl || 0), 0)
   return (
     <div className="card last-card">
       <div className="q-head">
         <h2>Последние {rows.length || 5} сделок</h2>
-        {rows.length > 0 && <span className={'q-sum ' + sign(sum)}>{rows.length} · {usd(sum)}</span>}
       </div>
       {rows.length === 0 ? <div className="empty">Сделок пока нет</div> : (
         <div className="tablewrap">
