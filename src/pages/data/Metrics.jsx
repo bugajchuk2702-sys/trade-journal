@@ -103,8 +103,16 @@ function Group({ g, trades, options, allCats, go, acc, initialOpen }) {
           if (r.head) {
             return (
               <li key={'h:' + r.c} className="mt-sub">
-                {r.c || 'Без категории'}
-                <span className="mt-sub-n">{r.sum.n ? `${r.sum.n} ${r.sum.n === 1 ? 'Trade' : 'Trades'} · ${pct(r.sum.winrate)}${r.sum.avgR == null ? '' : ' · ' + signed(r.sum.avgR, 2) + ' R'}` : ''}</span>
+                <span className="mt-sub-t">{r.c || 'Без категории'}</span>
+                {r.sum.n > 0 && (
+                  <>
+                    <span className="mt-n">{r.sum.n} {r.sum.n === 1 ? 'Trade' : 'Trades'}</span>
+                    <span className={'mt-r ' + sign(r.sum.avgR)} title="Средний R">{r.sum.avgR == null ? '' : signed(r.sum.avgR, 2) + ' R'}</span>
+                    <span className="mt-pnl" />
+                    <span className="mt-wr" title="Winrate">{pct(r.sum.winrate)}</span>
+                    <Ring value={r.sum.winrate} n={r.sum.n} />
+                  </>
+                )}
               </li>
             )
           }
