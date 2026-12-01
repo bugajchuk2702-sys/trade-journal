@@ -8,11 +8,12 @@ import { FIX } from '../arrows.js'
 
 // Параметры сделки: у каждого свой список вариантов. Список можно пополнять и чистить прямо в выпадашке,
 // он хранится в базе (meta) и общий для всех сделок.
-// Point A, Point B, Price Delivery и Entry TF убраны из формы и метрик. Значения, уже записанные в старых
+// Point A, Point B и Price Delivery убраны из формы и метрик. Значения, уже записанные в старых
 // сделках (params.pointA и т.д.), в базе не тронуты, просто больше нигде не показываются.
 export const PARAMS = [
   { key: 'positionType', label: 'Position Type', defaults: ['Reversal', 'Continuation'] },
   { key: 'entryModel', label: 'Entry Model', defaults: ['DR H4 → SNR H4', 'DR H4 → SHIFT H4', 'SNR H4', 'SHIFT H4'] },
+  { key: 'entryTf', label: 'Entry TF', defaults: ['D1', 'H4'] },
 ]
 
 // Категории вариантов: у Entry Model варианты делятся на три группы. Сами варианты и сделки по-прежнему

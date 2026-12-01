@@ -18,6 +18,7 @@ const GROUPS = [
   { id: 'positionType', title: 'Position Type', def: pOf('positionType'), get: (t) => t.params?.positionType },
   { id: 'side', title: 'Direction', fixed: [['long', 'Long', 'pos'], ['short', 'Short', 'neg']], get: (t) => t.side },
   { id: 'entryModel', title: 'Entry Model', def: pOf('entryModel'), get: (t) => t.params?.entryModel },
+  { id: 'entryTf', title: 'Entry TF', def: pOf('entryTf'), get: (t) => t.params?.entryTf },
 ]
 
 // Сводка по набору сделок: только закрытые (с результатом)
