@@ -342,7 +342,7 @@ export default function Trades({ params = {}, go }) {
         <h2>Trades</h2>
         <span className="spacer" />
         {params.back && go && !formOpen && (
-          <button type="button" className="ghost" onClick={() => go('plan', params.back)}>← К плану</button>
+          <button type="button" className="ghost" onClick={() => (params.back.tab ? go(params.back.tab, params.back.params) : go('plan', params.back))}>{params.back.label || '← К плану'}</button>
         )}
         {formOpen
           ? <button type="button" className="ghost" onClick={closeForm}>Закрыть</button>
@@ -355,7 +355,7 @@ export default function Trades({ params = {}, go }) {
             <h2>{editing.id === newId ? 'Новая сделка' : 'Редактировать сделку'}</h2>
             <span className="spacer" />
             {params.back && go && (
-              <button type="button" className="ghost small" onClick={() => go('plan', params.back)}>← К плану</button>
+              <button type="button" className="ghost small" onClick={() => (params.back.tab ? go(params.back.tab, params.back.params) : go('plan', params.back))}>{params.back.label || '← К плану'}</button>
             )}
           </div>
           <TradeForm

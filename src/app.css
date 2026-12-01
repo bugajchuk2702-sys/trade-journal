@@ -1863,3 +1863,19 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 .calendar { container-type: inline-size; }
 .cc-short { display: none; }
 @container (max-width: 740px) { .cc-full { display: none; } .cc-short { display: inline; } }
+
+/* Metrics: клик по строке раскрывает сделки с этим значением */
+.mt-row.clickable { cursor: pointer; border-radius: 10px; transition: background 0.15s; }
+.mt-row.clickable:hover, .mt-row.open { background: var(--surface-3); }
+.mt-row.clickable:hover .mt-n { color: var(--accent); }
+.mt-row.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mt-drill { list-style: none; margin: 2px 0 8px 16px; padding: 4px 0 4px 12px; border-left: 2px solid var(--accent-soft); display: flex; flex-direction: column; gap: 1px; }
+.mt-tr { display: grid; grid-template-columns: 52px minmax(0, 1.3fr) 56px 62px 62px auto; column-gap: 10px; align-items: center; width: 100%; padding: 7px 8px; border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; font-weight: 500; text-align: left; transform: none; clip-path: none; box-shadow: none; }
+.mt-tr:hover { background: var(--surface-2); filter: none; }
+.mt-tr-d { color: var(--text-2); }
+.mt-tr-s { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.mt-tr-side.long { color: var(--green); } .mt-tr-side.short { color: var(--red); }
+.mt-tr-r, .mt-tr-p { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.mt-tr-r.pos, .mt-tr-p.pos { color: var(--green); } .mt-tr-r.neg, .mt-tr-p.neg { color: var(--red); }
+:root[data-style='ow'] .mt-tr { border-radius: 2px; }
+.mt-tr-side { text-align: left; white-space: nowrap; }

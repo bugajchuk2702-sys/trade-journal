@@ -12,7 +12,7 @@ const SECTIONS = [
   { id: 'trash', label: 'Корзина', Page: Trash },
 ]
 
-export default function Data({ params }) {
+export default function Data({ params, go }) {
   const [section, setSection] = useState(params?.section || 'accounts')
   useEffect(() => { if (params?.section) setSection(params.section) }, [params])
   const { Page } = SECTIONS.find((s) => s.id === section)
@@ -26,7 +26,7 @@ export default function Data({ params }) {
           <button key={s.id} type="button" className={'chip' + (section === s.id ? ' active' : '')} onClick={() => setSection(s.id)}>{s.label}</button>
         ))}
       </div>
-      <Page />
+      <Page go={go} params={params} />
     </>
   )
 }

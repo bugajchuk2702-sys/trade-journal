@@ -9,6 +9,7 @@ import { Ring, pct, sign, signed } from './ui.jsx'
 import TradeCounts from '../../components/TradeCounts.jsx'
 import { overviewOf } from './overview.js'
 import { SymbolIcon } from '../../components/Symbols.jsx'
+import { ResultPill } from '../Trades.jsx'
 
 // Блоки в том же порядке, что и в Notion: две колонки, слева направо
 const pOf = (key) => PARAMS.find((p) => p.key === key)
@@ -35,8 +36,32 @@ function stat(arr) {
   }
 }
 
-function Group({ g, trades, options, allCats }) {
+// Сделки под выбранным значением: клик по строке в Metrics раскрывает их, клик по сделке открывает её
+function Drill({ list, onOpen }) {
+  const rows = list
+    .map((t) => ({ t, c: calcTrade(t) }))
+    .filter((x) => x.c.closed)
+    .sort((a, b) => (b.t.openedAt || 0) - (a.t.openedAt || 0))
+  return (
+    <li className="mt-drill">
+      {rows.map(({ t, c }) => (
+        <button key={t.id} type="button" className="mt-tr" onClick={() => onOpen(t)} title="Открыть сделку">
+          <span className="mt-tr-d">{t.openedAt ? new Date(t.openedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) : '—'}</span>
+          <span className="mt-tr-s"><SymbolIcon symbol={t.symbol} size={16} />{t.symbol || '—'}</span>
+          <span className={'mt-tr-side ' + (t.side === 'short' ? 'short' : 'long')}>{t.side === 'short' ? 'Short' : 'Long'}</span>
+          <span className={'mt-tr-r ' + (c.res === 'be' ? 'be-num' : sign(c.r))}>{c.r == null ? '—' : signed(c.r, 2) + ' R'}</span>
+          <span className={'mt-tr-p ' + (c.res === 'be' ? 'be-num' : sign(c.pnl))}>{signed(c.pnl, 0)} $</span>
+          <ResultPill c={c} />
+        </button>
+      ))}
+    </li>
+  )
+}
+
+function Group({ g, trades, options, allCats, go, acc, initialOpen }) {
   const [edit, setEdit] = useState(false)
+  const [open, setOpen] = useState(initialOpen || null) // значение, у которого раскрыт список сделок
+  const openTrade = (t) => go && go('trades', { tradeId: t.id, back: { tab: 'data', label: '← К метрикам', params: { section: 'metrics', acc, open: { gid: g.id, v: open } } } })
   const [draft, setDraft] = useState('')
   const catList = g.def ? CAT_PARAMS[g.def.key] : null
   const [newCat, setNewCat] = useState(catList ? catList[0] : '')
@@ -101,8 +126,18 @@ function Group({ g, trades, options, allCats }) {
               </li>
             )
           }
+          const canOpen = s.n > 0 && !!go
           return (
-            <li key={r.v} className={'mt-row' + (s.n === 0 ? ' zero' : '')}>
+            <React.Fragment key={r.v}>
+            <li
+              className={'mt-row' + (s.n === 0 ? ' zero' : '') + (canOpen ? ' clickable' : '') + (open === r.v ? ' open' : '')}
+              onClick={canOpen ? () => setOpen((o) => (o === r.v ? null : r.v)) : undefined}
+              onKeyDown={canOpen ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((o) => (o === r.v ? null : r.v)) } } : undefined}
+              tabIndex={canOpen ? 0 : undefined}
+              role={canOpen ? 'button' : undefined}
+              aria-expanded={canOpen ? open === r.v : undefined}
+              title={canOpen ? 'Показать сделки' : undefined}
+            >
               {g.dynamic ? <span className="mt-ico"><SymbolIcon symbol={r.v} size={18} /></span> : <i className={'mt-dot ' + (r.tone || '')} />}
               <span className="mt-name" title={r.label}>{r.label}{r.extra && <span className="acc-note"> · нет в списке</span>}</span>
               <span className="mt-n">{s.n} {s.n === 1 ? 'Trade' : 'Trades'}</span>
@@ -111,6 +146,8 @@ function Group({ g, trades, options, allCats }) {
               <span className="mt-wr" title="Winrate">{pct(s.winrate)}</span>
               <Ring value={s.winrate} n={s.n} />
             </li>
+            {open === r.v && canOpen && <Drill list={by.get(r.v) || []} onOpen={openTrade} />}
+            </React.Fragment>
           )
         })}
         {rows.length === 0 && <li className="mt-empty">Вариантов пока нет</li>}
@@ -128,12 +165,12 @@ function Group({ g, trades, options, allCats }) {
   )
 }
 
-export default function Metrics() {
+export default function Metrics({ go, params }) {
   const { get } = useParamOptions()
   const allCats = useParamCats()
   const { list } = useAccounts()
   const all = useLiveQuery(() => db.trades.where('deleted').equals(0).toArray(), [], [])
-  const [acc, setAcc] = useState('') // '' = все счета
+  const [acc, setAcc] = useState(params?.acc || '') // '' = все счета
 
   const names = useMemo(() => {
     const set = new Set(list.map((a) => a.name))
@@ -195,7 +232,7 @@ export default function Metrics() {
           <div className="mt-grid">
             {columns.map((col, i) => (
               <div className="mt-col" key={i}>
-                {col.map((g) => <Group key={g.id} g={g} trades={trades} options={g.def ? get(g.def) : []} allCats={allCats} />)}
+                {col.map((g) => <Group key={g.id} g={g} trades={trades} options={g.def ? get(g.def) : []} allCats={allCats} go={go} acc={acc} initialOpen={params?.open?.gid === g.id ? params.open.v : null} />)}
               </div>
             ))}
           </div>
