@@ -127,7 +127,7 @@ function CalendarCard({ trades }) {
 // Считается по всем сделкам.
 export default function Dashboard({ go }) {
   const trades = useLiveQuery(() => db.trades.where('deleted').equals(0).toArray(), [], [])
-  const [mRange, setMRange] = useState('all') // период метрик слева (у кривой свой переключатель)
+  const [mRange, setMRange] = useState('month') // период метрик слева (у кривой свой переключатель)
   const monthStart = useMemo(() => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime() }, [])
   const plans = useLiveQuery(() => db.plans.where('deleted').equals(0).toArray(), [], [])
   const s = useMemo(
@@ -136,7 +136,7 @@ export default function Dashboard({ go }) {
   )
 
   // Кривая: в % от размера счёта, за текущий месяц или за всё время
-  const [range, setRange] = useState('all') // month | all
+  const [range, setRange] = useState('month') // month | all
   const pc = useMemo(() => pctCurve(trades, range === 'month' ? monthStart : 0), [trades, range, monthStart])
   const last = pc.curve[pc.curve.length - 1].equity
   const tone = last < 0 ? 'var(--red-fill)' : 'var(--green-fill)'
