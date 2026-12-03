@@ -18,7 +18,7 @@ export function cleanHtml(html) {
         const ok =
           (el.tagName === 'FONT' && n === 'color' && COLOR_RE.test(a.value)) ||
           (el.tagName === 'SPAN' && n === 'style' && /^color:\s*[^;]+;?$/i.test(a.value) && COLOR_RE.test(a.value.replace(/^color:\s*/i, '').replace(/;$/, ''))) ||
-          (el.tagName === 'DIV' && n === 'class' && (a.value === 'callout' || a.value === 're-gal')) ||
+          (el.tagName === 'DIV' && n === 'class' && /^(callout|re-gal|tg|tg tg-c|tg-h|tg-b)$/.test(a.value)) ||
           (el.tagName === 'IMG' && n === 'src' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/.test(a.value)) ||
           (el.tagName === 'IMG' && n === 'alt')
         if (!ok) el.removeAttribute(n)
@@ -57,10 +57,10 @@ const onlyImgs = (n) => {
   if (n.nodeType !== 1) return true
   if (n.tagName === 'IMG' || n.tagName === 'BR') return true
   if (n.tagName !== 'DIV' && n.tagName !== 'P') return false
-  if (n.classList.contains('callout')) return false
+  if (n.classList.contains('callout') || n.classList.contains('tg')) return false
   return [...n.childNodes].every(onlyImgs)
 }
-const isImgBlock = (n) => n.nodeType === 1 && (n.tagName === 'IMG' || n.querySelector('img')) && onlyImgs(n)
+const isImgBlock = (n) => n.nodeType === 1 && !n.classList.contains('tg') && (n.tagName === 'IMG' || n.querySelector('img')) && onlyImgs(n)
 const isBlank = (n) => (n.nodeType === 3 && !n.textContent.trim()) || (n.nodeType === 1 && n.tagName !== 'IMG' && !n.querySelector('img') && !n.textContent.trim() && /^(DIV|P|BR)$/.test(n.tagName))
 function groupImages(root) {
   const kids = [...root.childNodes]
@@ -85,6 +85,21 @@ function groupImages(root) {
     for (const n of run) if (n.tagName !== 'IMG') n.remove()
     i = lastImg
   }
+}
+
+// Toggle list: заголовок (.tg-h) и скрытое содержимое (.tg-b). Свёрнутость хранится классом tg-c.
+const tgHtml = (head) => `<div class="tg"><div class="tg-h">${head || '<br>'}</div><div class="tg-b"><div><br></div></div></div>`
+const closestTg = (node, root) => {
+  for (let n = node; n && n !== root; n = n.parentNode) if (n.nodeType === 1 && n.classList.contains('tg-h')) return n
+  return null
+}
+const caretTo = (node, atEnd = false) => {
+  const r = document.createRange()
+  r.selectNodeContents(node)
+  r.collapse(!atEnd)
+  const sel = window.getSelection()
+  sel.removeAllRanges()
+  sel.addRange(r)
 }
 
 const COLORS = [['Красный', '#e5484d'], ['Оранжевый', '#f5a524'], ['Зелёный', '#30a46c'], ['Синий', '#3b82f6'], ['Серый', '#8f98a8']]
@@ -175,6 +190,60 @@ export default function RichEditor({ value, onChange, placeholder }) {
     changed()
   }
 
+  const toggle = () => {
+    ref.current?.focus()
+    const sel = window.getSelection().toString()
+    document.execCommand('insertHTML', false, tgHtml(sel ? esc(sel) : '') + '<div><br></div>')
+    const h = [...ref.current.querySelectorAll('.tg-h')].find((x) => !x.textContent.trim()) || null
+    if (h) caretTo(h)
+    changed()
+  }
+  // «> » + пробел в начале пустой строки превращает её в toggle (как в Notion)
+  const onKeyDown = (e) => {
+    const root = ref.current
+    if (!root || e.ctrlKey || e.metaKey || e.altKey) return
+    const sel = window.getSelection()
+    if (!sel.rangeCount || !sel.isCollapsed) return
+    if (e.key === ' ') {
+      const node = sel.anchorNode
+      if (node?.nodeType === 3 && node.textContent === '>' && sel.anchorOffset === 1) {
+        const par = node.parentNode
+        const host = par === root ? null : par
+        if (host && host.childNodes.length !== 1) return
+        e.preventDefault()
+        const wrap = document.createElement('div')
+        wrap.innerHTML = tgHtml('')
+        const tg = wrap.firstChild
+        if (host) host.replaceWith(tg); else node.replaceWith(tg)
+        caretTo(tg.querySelector('.tg-h'))
+        changed()
+      }
+      return
+    }
+    // Enter в заголовке toggle — переходим в его содержимое (и раскрываем)
+    if (e.key === 'Enter' && !e.shiftKey) {
+      const h = closestTg(sel.anchorNode, root)
+      if (!h) return
+      e.preventDefault()
+      const tg = h.parentNode
+      tg.classList.remove('tg-c')
+      let b = tg.querySelector(':scope > .tg-b')
+      if (!b) { b = document.createElement('div'); b.className = 'tg-b'; tg.appendChild(b) }
+      if (!b.firstChild) { const d = document.createElement('div'); d.appendChild(document.createElement('br')); b.appendChild(d) }
+      caretTo(b.firstChild)
+      changed()
+    }
+  }
+  // Клик по стрелке слева в заголовке сворачивает и разворачивает toggle
+  const onToggleClick = (e) => {
+    const h = e.target.classList?.contains('tg-h') ? e.target : null
+    if (!h) return false
+    if (e.clientX - h.getBoundingClientRect().left > 28) return false
+    h.parentNode.classList.toggle('tg-c')
+    changed()
+    return true
+  }
+
   // Скриншоты идут в «галерею»: подряд вставленные картинки встают рядом (по две в ряд), а не друг под другом
   const isEmptyBlock = (n) => n && n.nodeType === 1 && !n.classList.contains('re-gal') && !n.querySelector('img') && !n.textContent.trim()
   const placeImage = (url) => {
@@ -187,16 +256,18 @@ export default function RichEditor({ value, onChange, placeholder }) {
     // верхний блок редактора, в котором стоит курсор
     const sel = window.getSelection()
     let anchor = sel.rangeCount && root.contains(sel.anchorNode) && sel.anchorNode !== root ? sel.anchorNode : null
-    while (anchor && anchor.parentNode !== root) anchor = anchor.parentNode
+    while (anchor && anchor.parentNode !== root && !anchor.parentNode.classList?.contains('tg-b')) anchor = anchor.parentNode
+    const box = anchor ? anchor.parentNode : root // корень редактора или содержимое toggle
     let gal = null
+    if (anchor && anchor.classList?.contains('tg-h')) anchor = null // в заголовок картинки не кладём
     if (anchor && anchor.classList?.contains('re-gal')) gal = anchor
     else if (isEmptyBlock(anchor) && anchor.previousElementSibling?.classList.contains('re-gal')) gal = anchor.previousElementSibling
     if (!gal) {
       gal = document.createElement('div')
       gal.className = 're-gal'
-      if (!anchor) root.appendChild(gal)
-      else if (isEmptyBlock(anchor)) root.insertBefore(gal, anchor)
-      else root.insertBefore(gal, anchor.nextSibling)
+      if (!anchor) box.appendChild(gal)
+      else if (isEmptyBlock(anchor)) box.insertBefore(gal, anchor)
+      else box.insertBefore(gal, anchor.nextSibling)
     }
     gal.appendChild(img)
     // под галереей всегда есть пустая строка для текста
@@ -204,7 +275,7 @@ export default function RichEditor({ value, onChange, placeholder }) {
     if (!isEmptyBlock(tail)) {
       tail = document.createElement('div')
       tail.appendChild(document.createElement('br'))
-      root.insertBefore(tail, gal.nextSibling)
+      box.insertBefore(tail, gal.nextSibling)
     }
     const r = document.createRange()
     r.setStart(tail, 0)
@@ -276,6 +347,7 @@ export default function RichEditor({ value, onChange, placeholder }) {
         <B title="Заголовок 3" onClick={() => heading('h3')}>H<sub>3</sub></B>
         <B title="Список" onClick={() => cmd('insertUnorderedList')}><Ico d={<><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></>} /></B>
         <B title="Нумерованный список" onClick={() => cmd('insertOrderedList')}><Ico d={<><path d="M10 6h10M10 12h10M10 18h10M4 5l1-1v4M3.5 14h2l-2 3h2" /></>} /></B>
+        <B title="Toggle list (или «> » в начале строки)" onClick={toggle}><Ico d={<><path d="M4 5.5l4 3-4 3z" /><path d="M12 8.5h8M12 15h8M12 19h8" /></>} /></B>
         <B title="Цитата" onClick={quote}><Ico d={<path d="M7 7h4v5c0 2-1 3-3 3M15 7h4v5c0 2-1 3-3 3" />} /></B>
         <B title="Выноска" onClick={callout}><Ico d={<path d="M4 5h16v11H9l-5 4z" />} /></B>
         <B title="Вставить картинку" onClick={() => fileRef.current?.click()}><Ico d={<><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><circle cx="9" cy="10" r="1.5" /><path d="M4 17l5-4 4 3 3-2 4 3" /></>} /></B>
@@ -291,12 +363,13 @@ export default function RichEditor({ value, onChange, placeholder }) {
         aria-multiline="true"
         data-placeholder={placeholder}
         onInput={changed}
+        onKeyDown={onKeyDown}
         onBlur={push}
         onPaste={onPaste}
         onDrop={onDrop}
         onDragOver={(e) => e.preventDefault()}
         onMouseOver={onOver}
-        onClick={(e) => { if (e.target.tagName === 'IMG') setBig(e.target.src) }}
+        onClick={(e) => { if (onToggleClick(e)) return; if (e.target.tagName === 'IMG') setBig(e.target.src) }}
       />
       {hov && <button type="button" className="re-imgdel" style={{ top: hov.top, left: hov.left }} title="Убрать скриншот" aria-label="Убрать скриншот" onMouseDown={(e) => e.preventDefault()} onClick={() => removeImage(hov.img)}>✕</button>}
       {big && <Lightbox src={big} onClose={() => setBig(null)} />}

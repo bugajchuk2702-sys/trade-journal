@@ -1917,3 +1917,14 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 .pcard-shot { position: relative; }
 .pcard-shot img { position: absolute; inset: 0; }
 @media (max-width: 760px) { .pcard.has-shot { height: auto; } .pcard.has-shot .pcard-shot { flex: none; height: 220px; } }
+
+/* Toggle list в редакторе: стрелка слева сворачивает содержимое */
+.re-body .tg { margin: .3em 0; }
+.re-body .tg-h { position: relative; padding-left: 24px; font-weight: 600; min-height: 1.55em; }
+.re-body .tg-h::before { content: ''; position: absolute; left: 5px; top: .55em; width: 0; height: 0; border-left: 7px solid var(--text-2); border-top: 5px solid transparent; border-bottom: 5px solid transparent; transform: rotate(90deg); transition: transform 0.15s; cursor: pointer; }
+.re-body .tg:hover > .tg-h::before { border-left-color: var(--text); }
+.re-body .tg.tg-c > .tg-h::before { transform: none; }
+.re-body .tg-b { margin-left: 11px; padding-left: 13px; border-left: 1px solid var(--line-2); }
+.re-body .tg.tg-c > .tg-b { display: none; }
+.re-body .tg-h:has(> br:only-child)::after, .re-body .tg-h:empty::after { content: 'Toggle'; color: var(--text-3); font-weight: 500; pointer-events: none; }
+:root[data-style='ow'] .re-body .tg-h::before { border-radius: 0; }
