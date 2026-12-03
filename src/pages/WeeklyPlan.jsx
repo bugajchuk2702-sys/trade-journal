@@ -364,7 +364,7 @@ function PlanCard({ plan, st, onOpen }) {
   return (
     <button type="button" className="plan-card pcard" onClick={onOpen}>
       <div className="pcard-top">
-        <span className="pcard-ico">{plan.symbol ? <SymbolIcon symbol={plan.symbol} size={30} /> : '··'}</span>
+        <span className="pcard-ico">{plan.symbol ? <SymbolIcon symbol={plan.symbol} size={46} /> : '··'}</span>
         <span className="pcard-meta">
           <span className="pcard-name">{plan.symbol || 'Общий план'}</span>
         </span>

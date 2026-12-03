@@ -1883,3 +1883,29 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
 .mt-tr-r.pos, .mt-tr-p.pos { color: var(--green); } .mt-tr-r.neg, .mt-tr-p.neg { color: var(--red); }
 :root[data-style='ow'] .mt-tr { border-radius: 2px; }
 .mt-tr-side { text-align: left; white-space: nowrap; }
+
+/* Планы недели крупнее: 2–4 карточки делят всю ширину, а не жмутся слева */
+.pcards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 24px; }
+.pcards > .pcard:only-child { max-width: 640px; }
+.pcard { min-height: clamp(300px, 40vh, 420px); }
+.pcard-top { padding: 28px 30px 10px; gap: 18px; }
+.pcard-ico { min-width: 76px; height: 76px; border-radius: 18px; padding: 0 10px; }
+.pcard-name { font-size: 36px; }
+.pcard-date { font-size: 15px; }
+:root[data-style='ow'] .pcard-date { font-size: 16px; }
+.pcard-badges { gap: 16px; padding: 22px 30px 26px; }
+.pcard-badges .pc-cap { font-size: 14px; margin-bottom: 4px; }
+:root[data-style='ow'] .pcard-badges .pc-cap { font-size: 16px; }
+.pcard-badges .pc-badge .badge { font-size: 15px; padding: 11px 14px; }
+.pcard-foot { margin-top: auto; padding: 20px 30px; }
+.pcard-foot .tt-row { font-size: 24px; }
+.pcard-open { font-size: 17px; }
+:root[data-style='ow'] .pcard-name { font-size: 46px; }
+:root[data-style='ow'] .pcard-foot .tt-row { font-size: 26px; }
+:root[data-style='ow'] .pcard-open { font-size: 20px; }
+@media (max-width: 760px) {
+  .pcard { min-height: 0; }
+  .pcard-top { padding: 20px 20px 8px; }
+  .pcard-name { font-size: 28px; }
+  .pcard-badges, .pcard-foot { padding-left: 20px; padding-right: 20px; }
+}
