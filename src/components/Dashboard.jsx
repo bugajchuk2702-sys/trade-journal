@@ -129,15 +129,21 @@ export default function Dashboard({ go }) {
   const trades = useLiveQuery(() => db.trades.where('deleted').equals(0).toArray(), [], [])
   const [mRange, setMRange] = useState('month') // период метрик слева (у кривой свой переключатель)
   const monthStart = useMemo(() => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.getTime() }, [])
+  // «Месяц» — по дате открытия сделки, как в списке Trades (иначе число сделок расходится)
+  const monthTrades = useMemo(() => {
+    const d = new Date(monthStart); d.setMonth(d.getMonth() + 1)
+    const end = d.getTime()
+    return trades.filter((t) => t.openedAt >= monthStart && t.openedAt < end)
+  }, [trades, monthStart])
   const plans = useLiveQuery(() => db.plans.where('deleted').equals(0).toArray(), [], [])
   const s = useMemo(
-    () => summarize(mRange === 'month' ? trades.filter((t) => (t.closedAt || t.openedAt) >= monthStart) : trades),
-    [trades, mRange, monthStart]
+    () => summarize(mRange === 'month' ? monthTrades : trades),
+    [trades, monthTrades, mRange]
   )
 
   // Кривая: в % от размера счёта, за текущий месяц или за всё время
   const [range, setRange] = useState('month') // month | all
-  const pc = useMemo(() => pctCurve(trades, range === 'month' ? monthStart : 0), [trades, range, monthStart])
+  const pc = useMemo(() => pctCurve(range === 'month' ? monthTrades : trades), [trades, monthTrades, range])
   const last = pc.curve[pc.curve.length - 1].equity
   const tone = last < 0 ? 'var(--red-fill)' : 'var(--green-fill)'
 
