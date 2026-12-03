@@ -362,7 +362,7 @@ function PlanCard({ plan, st, onOpen }) {
   const res = RESULT[plan.result]
   const narr = NARRATIVE[plan.narrative]
   return (
-    <button type="button" className="plan-card pcard" onClick={onOpen}>
+    <button type="button" className={'plan-card pcard' + (plan.beforeImg ? ' has-shot' : '')} onClick={onOpen}>
       <div className="pcard-top">
         <span className="pcard-ico">{plan.symbol ? <SymbolIcon symbol={plan.symbol} size={46} /> : '··'}</span>
         <span className="pcard-meta">
@@ -380,6 +380,11 @@ function PlanCard({ plan, st, onOpen }) {
           <span className={'badge ' + (narr ? narr[1] : '')}>{narr ? narr[0] : 'Не выбран'}</span>
         </span>
       </div>
+      {plan.beforeImg && (
+        <div className="pcard-shot" title="План (до)">
+          <img src={plan.beforeImg} alt="План (до)" loading="lazy" />
+        </div>
+      )}
       <div className="pcard-foot">
         <TradeCounts compact {...(st || {})} />
         <span className="spacer" />

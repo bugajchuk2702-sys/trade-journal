@@ -1909,3 +1909,11 @@ select.res option[value='progress'] { color: #2f86d4 !important; }
   .pcard-name { font-size: 28px; }
   .pcard-badges, .pcard-foot { padding-left: 20px; padding-right: 20px; }
 }
+
+/* Карточка плана со скриншотом «План (до)»: превью занимает свободное место между бейджами и итогами */
+.pcard.has-shot { height: clamp(460px, 64vh, 660px); }
+.pcard.has-shot .pcard-badges { padding-bottom: 16px; }
+.pcard.has-shot .pcard-foot { margin-top: 0; }
+.pcard-shot { position: relative; }
+.pcard-shot img { position: absolute; inset: 0; }
+@media (max-width: 760px) { .pcard.has-shot { height: auto; } .pcard.has-shot .pcard-shot { flex: none; height: 220px; } }
