@@ -95,15 +95,17 @@ function ShotsDrop({ imgs, onChange }) {
           ))}
         </div>
       )}
-      <div className={'sd-empty' + (imgs.length ? ' compact' : '')}>
+      {imgs.length === 0 && (
+      <div className="sd-empty">
         <span className="sd-ico" aria-hidden="true">
           <svg viewBox="0 0 16 16" width="22" height="22"><path d="M2.5 11.5l3-3 2.5 2.5 2-2 3.5 3.5M2.5 3.5h5M5 1v5M13.5 8.5v-4a1 1 0 00-1-1H10M2.5 8.5v4a1 1 0 001 1h9a1 1 0 001-1" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </span>
         <span>{busy ? 'Загружаю…' : 'перетащи скриншот или вставь его'}</span>
         <span className="sd-keys"><kbd>Ctrl</kbd><kbd>V</kbd></span>
         <button type="button" className="sd-file" onClick={() => fileRef.current?.click()}>Выбрать файл</button>
-        <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { take(e.target.files); e.target.value = '' }} />
       </div>
+      )}
+      <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { take(e.target.files); e.target.value = '' }} />
       {big && <Lightbox src={big} alt="" onClose={() => setBig(null)} />}
     </div>
   )
