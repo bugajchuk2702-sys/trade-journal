@@ -8,6 +8,9 @@ import TradeCounts from '../components/TradeCounts.jsx'
 import ShotCard from '../components/ShotCard.jsx'
 import NotesLinker from '../components/NotesLinker.jsx'
 import AutoTextarea from '../components/AutoTextarea.jsx'
+import RichEditor from '../components/RichEditor.jsx'
+import Lightbox from '../components/Lightbox.jsx'
+import { toDataUrl } from '../components/ShotCard.jsx'
 import { SymbolInput } from '../components/Symbols.jsx'
 import { PARAMS, ENTRY_CATS, useParamCats, useParamOptions, catOf } from '../components/Params.jsx'
 import { TradesList, sign, money } from './WeeklyPlan.jsx'
@@ -17,19 +20,94 @@ import { TradesList, sign, money } from './WeeklyPlan.jsx'
 const FIELDS = [
   'symbol', 'status', 'dir', 'date', 'until',
   'setups', // [{ id, model, done: [тексты отмеченных пунктов чек-листа] }]
-  'tfs', // { '': {entry, exit, cancel}, H1: {...} } — разбор по таймфреймам; '' — общий разбор
+  'tfBlocks', // [{ id, tf, html, imgs }] — разбор по таймфреймам (W1, D1, H4, H1) в порядке добавления
+  'ioc', // { entry, exit, cancel } — Вход / Выход / Что отменяет план
+  'tfs', // прежний формат разбора (до tfBlocks): не показывается, остаётся в базе и переносится в tfBlocks при открытии
   'adapt', // [{ id, createdAt, img, text }] — адаптация плана
   'outcome', 'outcomeImg', // итог плана
   'mistakes', // [{ id, text }] — ошибки, которых избегаем
   'narrative', 'result', // Narrative Result / Weekly Result — нужны для списка планов и Performance
 ]
-const blank = { symbol: '', status: 'planning', dir: '', date: '', until: '', setups: [], tfs: {}, adapt: [], outcome: '', outcomeImg: '', mistakes: [], narrative: '', result: '' }
-const pick = (p) => Object.fromEntries(FIELDS.map((k) => [k, p[k] ?? blank[k]]))
+const blank = { symbol: '', status: 'planning', dir: '', date: '', until: '', setups: [], tfBlocks: [], ioc: { entry: '', exit: '', cancel: '' }, tfs: {}, adapt: [], outcome: '', outcomeImg: '', mistakes: [], narrative: '', result: '' }
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')
+// Планы, созданные до tfBlocks, переносим из прежнего формата: ничего не теряется, исходные tfs остаются в записи
+function migrate(p) {
+  const old = p.tfs || {}
+  const txt = (L) => (L || []).map((x) => x.text).filter(Boolean).join('\n')
+  const g = old[''] || {}
+  const ioc = { entry: txt(g.entry), exit: txt(g.exit), cancel: txt(g.cancel) }
+  const LBL = { entry: 'Вход', exit: 'Выход', cancel: 'Что отменяет план' }
+  const blocks = Object.keys(old).filter((k) => k).map((tf) => {
+    const sec = old[tf] || {}
+    const html = ['entry', 'exit', 'cancel'].filter((c) => txt(sec[c])).map((c) => `<div><b>${LBL[c]}:</b> ${esc(txt(sec[c]))}</div>`).join('')
+    const imgs = ['entry', 'exit', 'cancel'].flatMap((c) => (sec[c] || []).map((x) => x.img).filter(Boolean))
+    return { id: uuid(), tf, html, imgs }
+  })
+  return { tfBlocks: blocks, ioc: p.ioc || ioc }
+}
+const pick = (p) => {
+  const base = Object.fromEntries(FIELDS.map((k) => [k, p[k] ?? blank[k]]))
+  return p.tfBlocks === undefined ? { ...base, ...migrate(p) } : base
+}
 
 const STATUS = [['planning', 'Планирование'], ['active', 'В работе'], ['done', 'Завершён'], ['cancelled', 'Отменён']]
-const TF_PRESETS = ['M15', 'H1', 'H4', 'D1']
-const COLS = [['entry', 'Вход'], ['exit', 'Выход'], ['cancel', 'Что отменяет план']]
-const emptySec = () => ({ entry: [], exit: [], cancel: [] })
+const TF_PRESETS = ['W1', 'D1', 'H4', 'H1']
+const IOC = [
+  ['entry', 'Вход', 'напр. вход от H1 SNR после формирования'],
+  ['exit', 'Выход', 'напр. выход по H4 фракталу'],
+  ['cancel', 'Что отменяет план', 'напр. закрытие H1 ниже свипа, или после NFP идея уже не действительна'],
+]
+
+// Скриншоты разбора: можно перетащить, вставить Ctrl+V (когда зона в фокусе) или выбрать файлом
+function ShotsDrop({ imgs, onChange }) {
+  const fileRef = useRef(null)
+  const [busy, setBusy] = useState(false)
+  const [big, setBig] = useState(null)
+  const latest = useRef(imgs)
+  latest.current = imgs
+  const take = async (files) => {
+    const list = [...files].filter((f) => f.type.startsWith('image/'))
+    if (!list.length) return
+    setBusy(true)
+    try {
+      const urls = []
+      for (const f of list) urls.push(await toDataUrl(f))
+      onChange([...latest.current, ...urls])
+    } catch {
+      alert('Не удалось прочитать картинку')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const onPaste = (e) => {
+    const files = [...(e.clipboardData?.items || [])].filter((i) => i.type.startsWith('image/')).map((i) => i.getAsFile()).filter(Boolean)
+    if (files.length) { e.preventDefault(); take(files) }
+  }
+  return (
+    <div className="sd" tabIndex={0} onPaste={onPaste} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); take(e.dataTransfer.files) }}>
+      {imgs.length > 0 && (
+        <div className="sd-grid">
+          {imgs.map((src, i) => (
+            <div key={i} className="sd-img">
+              <img src={src} alt="" onClick={() => setBig(src)} />
+              <button type="button" className="danger small" title="Убрать скриншот" onClick={() => onChange(imgs.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className={'sd-empty' + (imgs.length ? ' compact' : '')}>
+        <span className="sd-ico" aria-hidden="true">
+          <svg viewBox="0 0 16 16" width="22" height="22"><path d="M2.5 11.5l3-3 2.5 2.5 2-2 3.5 3.5M2.5 3.5h5M5 1v5M13.5 8.5v-4a1 1 0 00-1-1H10M2.5 8.5v4a1 1 0 001 1h9a1 1 0 001-1" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </span>
+        <span>{busy ? 'Загружаю…' : 'перетащи скриншот или вставь его'}</span>
+        <span className="sd-keys"><kbd>Ctrl</kbd><kbd>V</kbd></span>
+        <button type="button" className="sd-file" onClick={() => fileRef.current?.click()}>Выбрать файл</button>
+        <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { take(e.target.files); e.target.value = '' }} />
+      </div>
+      {big && <Lightbox src={big} alt="" onClose={() => setBig(null)} />}
+    </div>
+  )
+}
 
 const TABS = [
   ['details', 'Детали плана и сетапы', 'M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 8h5M5.5 11h5'],
@@ -172,25 +250,18 @@ export default function PlanEditorV2({ plan, onDelete, go }) {
   const pickList = modelOpts.filter((m) => !pickCat || typeOf(m) === pickCat)
 
   // ----- разбор по таймфреймам -----
-  const tfKeys = Object.keys(p.tfs).filter((k) => k)
-  const sec = (tf) => ({ ...emptySec(), ...(latest.current.tfs[tf] || {}) })
-  const setSec = (tf, col, list) => update({ tfs: { ...latest.current.tfs, [tf]: { ...sec(tf), [col]: list } } })
-  const addItem = (tf, col) => setSec(tf, col, [...sec(tf)[col], { id: uuid(), text: '', img: '' }])
-  const patchItem = (tf, col, id, patch) => setSec(tf, col, sec(tf)[col].map((x) => (x.id === id ? { ...x, ...patch } : x)))
-  const removeItem = (tf, col, id) => setSec(tf, col, sec(tf)[col].filter((x) => x.id !== id))
+  const blocks = p.tfBlocks
+  const tfKeys = blocks.map((b) => b.tf)
   const addTf = (tf) => {
-    const v = tf.trim().toUpperCase()
-    if (!v || v in latest.current.tfs) return
-    update({ tfs: { ...latest.current.tfs, [v]: emptySec() } })
+    if (latest.current.tfBlocks.some((b) => b.tf === tf)) return
+    update({ tfBlocks: [...latest.current.tfBlocks, { id: uuid(), tf, html: '', imgs: [] }] })
   }
-  const removeTf = (tf) => {
-    const s = p.tfs[tf]
-    const has = s && COLS.some(([c]) => (s[c] || []).length)
-    if (has && !confirm('Удалить таймфрейм ' + tf + ' вместе с записями?')) return
-    const next = { ...latest.current.tfs }
-    delete next[tf]
-    update({ tfs: next })
+  const patchBlock = (id, patch) => update({ tfBlocks: latest.current.tfBlocks.map((b) => (b.id === id ? { ...b, ...patch } : b)) })
+  const removeBlock = (b) => {
+    if ((b.html || b.imgs.length) && !confirm('Убрать ' + b.tf + ' вместе с описанием и скриншотами?')) return
+    update({ tfBlocks: latest.current.tfBlocks.filter((x) => x.id !== b.id) })
   }
+  const setIoc = (k, v) => update({ ioc: { ...latest.current.ioc, [k]: v } })
 
   // ----- адаптация / ошибки -----
   const addAdapt = () => update({ adapt: [{ id: uuid(), createdAt: Date.now(), img: '', text: '' }, ...latest.current.adapt] })
@@ -354,52 +425,32 @@ export default function PlanEditorV2({ plan, onDelete, go }) {
               <div className="tf-add">
                 <span className="hint">Добавить TF:</span>
                 {TF_PRESETS.map((tf) => (
-                  <button key={tf} type="button" className="chip" disabled={tf in p.tfs} onClick={() => addTf(tf)}>+ {tf}</button>
+                  <button key={tf} type="button" className="chip" disabled={tfKeys.includes(tf)} onClick={() => addTf(tf)}>+ {tf}</button>
                 ))}
-                {customTf === null ? (
-                  <button type="button" className="chip" onClick={() => setCustomTf('')}>+ свой ТФ</button>
-                ) : (
-                  <form className="tf-custom" onSubmit={(e) => { e.preventDefault(); addTf(customTf); setCustomTf(null) }}>
-                    <input autoFocus value={customTf} onChange={(e) => setCustomTf(e.target.value)} placeholder="Например W1" maxLength={6} />
-                    <button type="submit" disabled={!customTf.trim()}>Добавить</button>
-                    <button type="button" className="ghost" onClick={() => setCustomTf(null)}>Отмена</button>
-                  </form>
-                )}
               </div>
-              {['', ...tfKeys].map((tf) => (
-                <div key={tf || 'general'} className="tf-sec">
-                  {tf && (
-                    <div className="tf-head">
-                      <span className="tf-name">{tf}</span>
-                      <span className="spacer" />
-                      <button type="button" className="ghost small" onClick={() => removeTf(tf)}>Убрать TF</button>
+              {blocks.map((b) => (
+                <div key={b.id} className="tf-sec">
+                  <span className="tf-name">{b.tf}</span>
+                  <div className="tf-block">
+                    <div className="tf-desc">
+                      <span className="tf-lbl">Описание</span>
+                      <RichEditor value={b.html} onChange={(v) => patchBlock(b.id, { html: v })} placeholder="Что ты увидел на этом ТФ, почему это важно, что должно было случиться дальше." />
                     </div>
-                  )}
-                  <div className="tf-cols">
-                    {COLS.map(([col, label]) => {
-                      const list = (p.tfs[tf] && p.tfs[tf][col]) || []
-                      return (
-                        <div key={col} className="tf-col">
-                          <h3>{label}</h3>
-                          {list.map((it, i) => (
-                            <ShotCard
-                              key={it.id}
-                              title={`${label} ${list.length > 1 ? i + 1 : ''}`.trim()}
-                              img={it.img}
-                              text={it.text}
-                              onImg={(v) => patchItem(tf, col, it.id, { img: v })}
-                              onText={(v) => patchItem(tf, col, it.id, { text: v })}
-                              onRemove={() => (!it.text && !it.img) || confirm('Удалить запись?') ? removeItem(tf, col, it.id) : null}
-                              placeholder="Условие, уровень, что должно произойти"
-                            />
-                          ))}
-                          <button type="button" className="tf-addbtn" onClick={() => addItem(tf, col)}>+ Добавить</button>
-                        </div>
-                      )
-                    })}
+                    <div className="tf-shots">
+                      <div className="tf-shots-head"><span className="tf-lbl">Скриншоты</span><button type="button" className="ghost small tf-x" title={'Убрать ' + b.tf} aria-label={'Убрать ' + b.tf} onClick={() => removeBlock(b)}>✕</button></div>
+                      <ShotsDrop imgs={b.imgs} onChange={(v) => patchBlock(b.id, { imgs: v })} />
+                    </div>
                   </div>
                 </div>
               ))}
+              <div className="ioc">
+                {IOC.map(([k, label, ph]) => (
+                  <label key={k}>
+                    <span>{label}</span>
+                    <AutoTextarea value={p.ioc[k] || ''} onChange={(e) => setIoc(k, e.target.value)} placeholder={ph} />
+                  </label>
+                ))}
+              </div>
             </section>
 
             <div className="pl-sec-head"><h3><i className="dot adapt" />Адаптация плана</h3><span className="spacer" /><button type="button" onClick={addAdapt}>+ Добавить</button></div>

@@ -76,7 +76,8 @@ export async function createPlan(weekStart, symbol) {
     date: new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 10),
     until: '',
     setups: [],
-    tfs: {},
+    tfBlocks: [], // разбор по таймфреймам: [{ id, tf, html, imgs }]
+    ioc: { entry: '', exit: '', cancel: '' }, // Вход / Выход / Что отменяет план
     adapt: [],
     outcome: '',
     outcomeImg: '',
