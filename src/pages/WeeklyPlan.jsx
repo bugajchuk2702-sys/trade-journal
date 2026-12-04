@@ -14,6 +14,7 @@ import NotesCard from '../components/NotesCard.jsx'
 import NotesLinker from '../components/NotesLinker.jsx'
 import { SymbolInput, SymbolIcon, norm } from '../components/Symbols.jsx'
 import { useParamCats, catOf } from '../components/Params.jsx'
+import PlanEditorV2 from './PlanV2.jsx'
 
 // Поля плана. Старые поля (focus, levels, rules, goals, review, checklist)
 // остаются в базе нетронутыми, просто не показываются на странице.
@@ -42,7 +43,7 @@ const dayTitle = (ts) => {
 const timeOf = (ts) => new Date(ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 const pick = (p) => Object.fromEntries(FIELDS.map((k) => [k, p[k] ?? blank[k]]))
 
-const money = (n) => fmt(n, 2).replace(/,00$/, '') + '$'
+export const money = (n) => fmt(n, 2).replace(/,00$/, '') + '$'
 
 // Цвет метки инструмента (как теги в Notion)
 const TAG_TINT = { BTC: '247,147,26', XAUUSD: '240,180,36', EURUSD: '70,110,220', GBPUSD: '200,70,90', GER40: '230,190,40', JP225: '220,50,60' }
@@ -79,7 +80,7 @@ function TradeRow({ t, n, onOpen }) {
 }
 
 // Трейды плана — компактный список в стиле Notion
-function TradesList({ trades, onAdd, onOpen }) {
+export function TradesList({ trades, onAdd, onOpen }) {
   const ordered = [...trades].sort(byOpened)
   // Пока из плана не добавлено ни одного трейда, блок не показываем
   if (ordered.length === 0) return null
@@ -96,7 +97,7 @@ function TradesList({ trades, onAdd, onOpen }) {
   )
 }
 
-const sign = (n) => (n == null ? '' : n > 0 ? 'pos' : n < 0 ? 'neg' : '')
+export const sign = (n) => (n == null ? '' : n > 0 ? 'pos' : n < 0 ? 'neg' : '')
 // BE — цифры оранжевые, как плашка результата
 const numCls = (c, n) => (c && c.closed && c.res === 'be' ? 'be-num' : sign(n))
 
@@ -476,15 +477,28 @@ export default function WeeklyPlan({ params = {}, go }) {
         {newForm}
 
         {!addWeek && (
-          <PlanEditor
-            key={opened.id}
-            plan={opened}
-            go={go}
-            onDelete={async () => {
-              await removePlan(opened.id)
-              setOpenId(null)
-            }}
-          />
+          // Новые планы (v: 2) открываются в новой структуре, старые — как раньше, без изменений
+          opened.v === 2 ? (
+            <PlanEditorV2
+              key={opened.id}
+              plan={opened}
+              go={go}
+              onDelete={async () => {
+                await removePlan(opened.id)
+                setOpenId(null)
+              }}
+            />
+          ) : (
+            <PlanEditor
+              key={opened.id}
+              plan={opened}
+              go={go}
+              onDelete={async () => {
+                await removePlan(opened.id)
+                setOpenId(null)
+              }}
+            />
+          )
         )}
       </>
     )
