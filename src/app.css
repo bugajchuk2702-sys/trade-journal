@@ -2042,3 +2042,8 @@ button.pl-empty-btn:hover { color: var(--text); border-color: var(--text-3); }
 :root[data-style='ow'] .tf-block, :root[data-style='ow'] .sd, :root[data-style='ow'] .tf-sec .tf-name { border-radius: 2px; }
 .tf-desc .re { display: flex; flex-direction: column-reverse; gap: 8px; }
 .tf-desc .re-bar { position: static; }
+/* Скриншоты разбора на всю ширину плитки (несколько — друг под другом) */
+.sd-grid { display: flex; flex-direction: column; gap: 12px; }
+.sd-img { border-radius: 10px; }
+.sd-img img { width: 100%; height: auto; max-height: none; object-fit: contain; }
+.sd:has(.sd-img) { padding: 8px; }
