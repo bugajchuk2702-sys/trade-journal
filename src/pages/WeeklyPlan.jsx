@@ -358,12 +358,25 @@ const PERIODS = [['week', 'Неделя'], ['month', 'Месяц'], ['quarter', 
 const RESULT = { profit: ['Прибыльная', 'profit'], loss: ['Убыточная', 'loss'], be: ['Безубыточная', 'be'] }
 const NARRATIVE = { worked: ['Отработал', 'profit'], failed: ['Не отработал', 'loss'], progress: ['В процессе', 'prog'] }
 
+// Скриншот для карточки плана в списке. Новый план (v: 2): последняя адаптация со скриншотом,
+// а если адаптаций нет — первый скриншот из разбора по таймфреймам. Старый план: «До», как раньше.
+function cardShot(plan) {
+  if (plan.v === 2) {
+    const a = [...(plan.adapt || [])].filter((x) => x.img).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0))[0]
+    if (a) return [a.img, 'Адаптация плана']
+    const b = (plan.tfBlocks || []).find((x) => x.imgs && x.imgs.length)
+    return b ? [b.imgs[0], 'Разбор ' + b.tf] : null
+  }
+  return plan.beforeImg ? [plan.beforeImg, 'План (до)'] : null
+}
+
 // Карточка плана в списке: инструмент, даты недели, итоги
 function PlanCard({ plan, st, onOpen }) {
+  const shot = cardShot(plan)
   const res = RESULT[plan.result]
   const narr = NARRATIVE[plan.narrative]
   return (
-    <button type="button" className={'plan-card pcard' + (plan.beforeImg ? ' has-shot' : '')} onClick={onOpen}>
+    <button type="button" className={'plan-card pcard' + (shot ? ' has-shot' : '')} onClick={onOpen}>
       <div className="pcard-top">
         <span className="pcard-ico">{plan.symbol ? <SymbolIcon symbol={plan.symbol} size={46} /> : '··'}</span>
         <span className="pcard-meta">
@@ -381,9 +394,9 @@ function PlanCard({ plan, st, onOpen }) {
           <span className={'badge ' + (narr ? narr[1] : '')}>{narr ? narr[0] : 'Не выбран'}</span>
         </span>
       </div>
-      {plan.beforeImg && (
-        <div className="pcard-shot" title="План (до)">
-          <img src={plan.beforeImg} alt="План (до)" loading="lazy" />
+      {shot && (
+        <div className="pcard-shot" title={shot[1]}>
+          <img src={shot[0]} alt={shot[1]} loading="lazy" />
         </div>
       )}
       <div className="pcard-foot">
