@@ -2048,6 +2048,7 @@ button.pl-empty-btn:hover { color: var(--text); border-color: var(--text-3); }
 .sd-img img { width: 100%; height: auto; max-height: none; object-fit: contain; }
 .sd:has(.sd-img) { padding: 8px; }
 
-/* Текст в редакторах — приглушённый серый, заголовки и тогл-заголовки ярче */
-:root .re-body, :root[data-style='ow'] .re-body, :root[data-style='tc'] .re-body { color: var(--text-2); }
-:root .re-body h2, :root .re-body h3, :root .re-body .tg-h, :root .re-body b, :root .re-body strong { color: var(--text); }
+/* Текст под скриншотами (рекап по парам, разбор ТФ в плане) — приглушённый серый, заголовки ярче */
+:root .recap-day .re-body, :root .tf-desc .re-body { color: var(--text-2); }
+:root .recap-day .re-body h2, :root .recap-day .re-body h3, :root .recap-day .re-body .tg-h, :root .recap-day .re-body b, :root .recap-day .re-body strong,
+:root .tf-desc .re-body h2, :root .tf-desc .re-body h3, :root .tf-desc .re-body .tg-h, :root .tf-desc .re-body b, :root .tf-desc .re-body strong { color: var(--text); }
