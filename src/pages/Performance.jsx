@@ -35,16 +35,18 @@ function More({ total, open, onToggle }) {
 // Рекап по дням недели: у каждого дня «Общее» и вкладки по парам, в каждой свой текст со скриншотами.
 // Хранится в базе по дате: { html — «Общее», pairs: { 'EURUSD': html } }
 const DAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница']
+// С этой недели рекап ведётся одной записью на неделю (без разбивки по дням). Недели до неё остаются по дням.
+const WEEKLY_RECAP_FROM = '2026-11-30'
 const hasContent = (h) => !!h && (/<img/i.test(h) || h.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim() !== '')
 
-function RecapDay({ day, planSyms, value, today }) {
+function RecapDay({ day, planSyms, value, today, prefix = 'recap:' }) {
   const [tab, setTab] = useState(null) // название пары; '' — старые заметки дня без пары
   const [adding, setAdding] = useState(false)
   const [sym, setSym] = useState('')
   const pairs = value.pairs || {}
   const extra = Object.keys(pairs).filter((x) => !planSyms.includes(x))
   const syms = [...planSyms, ...extra]
-  const key = 'recap:' + day.date
+  const key = prefix + day.date
   // Всегда читаем свежую запись, чтобы правки разных вкладок не затирали друг друга
   const patch = async (fn) => db.meta.put({ key, value: fn((await db.meta.get(key))?.value || {}) })
   // «Общее» (заметки без пары) осталось только у дней, где такие заметки уже были написаны
@@ -66,7 +68,7 @@ function RecapDay({ day, planSyms, value, today }) {
   }
   return (
     <div className={'card recap-day' + (today ? ' today' : '')}>
-      <h3>{day.name} · {day.date}</h3>
+      {day.name && <h3>{day.name} · {day.date}</h3>}
       <div className="recap-tabs">
         {legacy && (
           <button type="button" className={'chip' + (cur === '' ? ' active' : '')} onClick={() => setTab('')} title="Заметки дня, написанные до появления пар">Общее</button>
@@ -101,7 +103,7 @@ function RecapDay({ day, planSyms, value, today }) {
 }
 
 function Recap({ from }) {
-  const rows = useLiveQuery(() => db.meta.where('key').startsWith('recap:').toArray(), [], [])
+  const rows = useLiveQuery(() => db.meta.where('key').startsWith('recap').toArray(), [], [])
   const byKey = Object.fromEntries(rows.map((r) => [r.key, r.value || {}]))
   const weekIso = iso(from)
   // Пары недели — из планов этой недели
@@ -109,10 +111,14 @@ function Recap({ from }) {
   const planSyms = [...new Set(plans.map((p) => (p.symbol || '').trim()).filter(Boolean))]
   const today = iso(new Date())
   const days = DAYS.map((name, i) => { const d = new Date(from); d.setDate(from.getDate() + i); return { name, date: iso(d) } })
+  // Новые недели: один рекап на всю неделю. Если в днях такой недели уже что-то написано — эти дни остаются ниже, ничего не пропадает.
+  const weekly = weekIso >= WEEKLY_RECAP_FROM
+  const shown = weekly ? days.filter((d) => { const v = byKey['recap:' + d.date] || {}; return hasContent(v.html) || Object.values(v.pairs || {}).some(hasContent) }) : days
   return (
     <section className="recap">
       <h2 className="section-title">Рекап</h2>
-      {days.map((d) => (
+      {weekly && <RecapDay key={'w' + weekIso} day={{ name: '', date: weekIso }} prefix="recapw:" planSyms={planSyms} value={byKey['recapw:' + weekIso] || {}} today={false} />}
+      {shown.map((d) => (
         <RecapDay key={d.date} day={d} planSyms={planSyms} value={byKey['recap:' + d.date] || {}} today={d.date === today} />
       ))}
     </section>
