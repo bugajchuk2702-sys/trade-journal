@@ -2047,3 +2047,7 @@ button.pl-empty-btn:hover { color: var(--text); border-color: var(--text-3); }
 .sd-img { border-radius: 10px; }
 .sd-img img { width: 100%; height: auto; max-height: none; object-fit: contain; }
 .sd:has(.sd-img) { padding: 8px; }
+
+/* Текст в редакторах — приглушённый серый, заголовки и тогл-заголовки ярче */
+:root .re-body, :root[data-style='ow'] .re-body, :root[data-style='tc'] .re-body { color: var(--text-2); }
+:root .re-body h2, :root .re-body h3, :root .re-body .tg-h, :root .re-body b, :root .re-body strong { color: var(--text); }
