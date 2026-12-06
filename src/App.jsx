@@ -5,6 +5,7 @@ import WeeklyPlan from './pages/WeeklyPlan.jsx'
 import Trades from './pages/Trades.jsx'
 import Performance from './pages/Performance.jsx'
 import Notes from './pages/Notes.jsx'
+import Strategy from './pages/Strategy.jsx'
 import Data from './pages/Data.jsx'
 import { initCloud, useCloud } from './cloud.js'
 import { CLOUD_LABEL, CLOUD_DOT } from './pages/data/Cloud.jsx'
@@ -15,6 +16,7 @@ const TABS = [
   { id: 'performance', label: 'Performance', Page: Performance },
   { id: 'notes', label: 'Notes', Page: Notes },
   { id: 'data', label: 'Data', Page: Data },
+  { id: 'strategy', label: 'Strategy', Page: Strategy, feat: true },
 ]
 
 function useOnline() {
@@ -171,7 +173,7 @@ export default function App() {
 
 
       <main className="main">
-        <div className={'main-inner' + (['home', 'plan'].includes(view.tab) ? ' wide' : '')}>
+        <div className={'main-inner' + (['strategy', 'home', 'plan'].includes(view.tab) ? ' wide' : '')}>
           <Page go={go} params={view.params} />
         </div>
       </main>

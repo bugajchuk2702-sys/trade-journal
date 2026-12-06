@@ -9,24 +9,15 @@ import RichEditor from '../components/RichEditor.jsx'
 const PREFIX = 'strategy:'
 
 export const GROUPS = [
+  { id: 'core', title: 'TS Core' },
   { id: 'background', title: 'Background' },
   { id: 'methodology', title: 'Technical Methodology' },
   { id: 'performance', title: 'Performance' },
 ]
 const OTHER = { id: 'other', title: 'Другое' }
 
-// Стартовый набор карточек (фиксированные id — чтобы на другом устройстве не получились дубли)
-const SEED = [
-  ['background', 'Technical Background'],
-  ['methodology', 'Instruments | Logic'],
-  ['methodology', 'TDA | Narrative | Storyline'],
-  ['methodology', 'Risk Management System'],
-  ['methodology', 'Trading Pairs | Hours'],
-  ['methodology', 'Execution | Management'],
-  ['methodology', 'System Optimization'],
-  ['performance', 'Psychological Note'],
-]
-const SEED_KEY = 'strategySeeded'
+const IMPORT_KEY = 'strategyImport.v1'
+const STRAT_URL = './strategy/'
 
 export function useSections() {
   const rows = useLiveQuery(() => db.meta.where('key').startsWith(PREFIX).toArray(), [], undefined)
@@ -43,16 +34,45 @@ const patchSection = (id, fn) => db.transaction('rw', db.meta, async () => {
 })
 const filled = (h) => !!(h && (/<img/i.test(h) || h.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()))
 
-async function seedOnce() {
-  if ((await db.meta.get(SEED_KEY))?.value) return
-  await db.transaction('rw', db.meta, async () => {
-    for (let i = 0; i < SEED.length; i++) {
-      const [group, title] = SEED[i]
-      const id = 'seed-' + i
-      if (!(await db.meta.get(PREFIX + id))) await db.meta.put({ key: PREFIX + id, value: { id, group, title, html: '', order: i } })
-    }
-  })
-  await db.meta.put({ key: SEED_KEY, value: true })
+const blobToDataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob) })
+
+// Разделы «TS Core» из Notion лежат на сайте вместе со скриншотами. При первом открытии (нужен интернет) они один раз
+// копируются в локальную базу как обычные карточки — дальше всё работает офлайн, правится и синхронизируется как остальное.
+let importing = null
+export function importCore(onProgress) {
+  if (!importing) {
+    importing = (async () => {
+      if ((await db.meta.get(IMPORT_KEY))?.value) return
+      const seed = await (await fetch(STRAT_URL + 'seed.json', { cache: 'no-cache' })).json()
+      const ids = [...new Set(seed.sections.flatMap((x) => [...x.html.matchAll(/strat-img:(\d+)/g)].map((m) => +m[1])))]
+      const urls = {}
+      const queue = [...ids]
+      let done = 0
+      onProgress?.(0, ids.length)
+      await Promise.all(Array.from({ length: 6 }, async () => {
+        while (queue.length) {
+          const k = queue.shift()
+          const r = await fetch(STRAT_URL + k + '.webp')
+          if (!r.ok) throw new Error('Не загрузился скриншот ' + k)
+          urls[k] = await blobToDataUrl(await r.blob())
+          onProgress?.(++done, ids.length)
+        }
+      }))
+      await db.transaction('rw', db.meta, async () => {
+        for (const x of seed.sections) {
+          if (await db.meta.get(PREFIX + x.id)) continue
+          const html = x.html.replace(/strat-img:(\d+)/g, (_, k) => urls[k])
+          await db.meta.put({ key: PREFIX + x.id, value: { id: x.id, group: x.group, title: x.title, desc: x.desc, order: x.order, html } })
+        }
+        // пустые заготовки прежней версии вкладки больше не нужны
+        for (const r of await db.meta.where('key').startsWith(PREFIX + 'seed-').toArray()) {
+          if (r.value && !r.value.deleted && !filled(r.value.html)) await db.meta.put({ key: r.key, value: { ...r.value, deleted: 1, html: '' } })
+        }
+        await db.meta.put({ key: IMPORT_KEY, value: true })
+      })
+    })().finally(() => { importing = null })
+  }
+  return importing
 }
 
 function Editor({ sec, siblings, onBack }) {
@@ -102,8 +122,14 @@ function Editor({ sec, siblings, onBack }) {
 export default function Strategy() {
   const sections = useSections()
   const [selId, setSelId] = useState(null)
+  const [imp, setImp] = useState(null) // { done, total } | { err }
 
-  useEffect(() => { if (sections) seedOnce() }, [sections === undefined]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!sections) return
+    importCore((done, total) => setImp({ done, total }))
+      .then(() => setImp(null))
+      .catch(() => setImp({ err: true }))
+  }, [sections === undefined]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const list = sections || []
   const sel = list.find((s) => s.id === selId) || null
@@ -130,12 +156,15 @@ export default function Strategy() {
     )
   }
 
-  const groups = [...GROUPS, ...(inGroup(OTHER.id).length ? [OTHER] : [])]
+  // «TS Core» есть всегда, прежние блоки показываем, только если в них что-то лежит
+  const groups = [...GROUPS.filter((g) => g.id === 'core' || inGroup(g.id).length), ...(inGroup(OTHER.id).length ? [OTHER] : [])]
   return (
     <>
       <div className="page-title">
         <h2>Strategy</h2>
       </div>
+      {imp && !imp.err && <div className="card strat-imp">Загружаю стратегию из Notion: {imp.done} / {imp.total} скриншотов…</div>}
+      {imp?.err && <div className="card strat-imp">Не удалось загрузить стратегию — нужен интернет. Откроешь вкладку снова — попробую ещё раз.</div>}
       <div className="strat-board">
         {groups.map((g) => (
           <section key={g.id} className={'strat-group card g-' + g.id}>
@@ -146,11 +175,11 @@ export default function Strategy() {
             <div className="strat-cards">
               {inGroup(g.id).map((s) => (
                 <button key={s.id} type="button" className="strat-card" onClick={() => setSelId(s.id)}>
-                  <span className="strat-ct">{s.title || 'Без названия'}</span>
+                  <span className="strat-ct">{s.title || 'Без названия'}{s.desc && <small className="strat-cd">{s.desc}</small>}</span>
                   {filled(s.html) && <i className="strat-dot" title="Есть текст" />}
                 </button>
               ))}
-              {sections && !inGroup(g.id).length && <div className="strat-none">Пока пусто</div>}
+              {sections && !imp && !inGroup(g.id).length && <div className="strat-none">Пока пусто</div>}
             </div>
           </section>
         ))}
