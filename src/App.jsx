@@ -6,6 +6,7 @@ import Trades from './pages/Trades.jsx'
 import Performance from './pages/Performance.jsx'
 import Notes from './pages/Notes.jsx'
 import Data from './pages/Data.jsx'
+import RiskGuard from './components/RiskGuard.jsx'
 import { initCloud, useCloud } from './cloud.js'
 import { CLOUD_LABEL, CLOUD_DOT } from './pages/data/Cloud.jsx'
 
@@ -172,6 +173,7 @@ export default function App() {
 
       <main className="main">
         <div className={'main-inner' + (['home', 'plan'].includes(view.tab) ? ' wide' : '')}>
+          <RiskGuard />
           <Page go={go} params={view.params} />
         </div>
       </main>
