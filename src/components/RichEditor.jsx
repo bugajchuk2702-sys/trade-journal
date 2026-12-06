@@ -127,10 +127,11 @@ export default function RichEditor({ value, onChange, placeholder }) {
     const v = value || ''
     if (v === last.current) return
     if (document.activeElement === el && last.current !== '') return
-    el.innerHTML = cleanHtml(v)
+    const c = cleanHtml(v)
+    el.innerHTML = c
     // Toggle'ы при открытии всегда свёрнуты: развёрнутость — это просмотр, а не содержимое
     el.querySelectorAll('.tg').forEach((t) => t.classList.add('tg-c'))
-    last.current = cleanHtml(el.innerHTML)
+    last.current = c
   }, [value])
 
   useEffect(() => () => { if (timer.current) { clearTimeout(timer.current); push() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -139,7 +140,7 @@ export default function RichEditor({ value, onChange, placeholder }) {
     const el = ref.current
     if (!el) return
     let raf = 0
-    const sched = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; balanceGalleries(el) }) }
+    const sched = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; el.querySelectorAll('img:not([decoding])').forEach((im) => { im.decoding = 'async' }); balanceGalleries(el) }) }
     const mo = new MutationObserver(sched)
     mo.observe(el, { childList: true, subtree: true })
     el.addEventListener('load', sched, true)

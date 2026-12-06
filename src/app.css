@@ -2058,3 +2058,6 @@ button.pl-empty-btn:hover { color: var(--text); border-color: var(--text-3); }
 .strat-cards, .g-core .strat-cards, .g-methodology .strat-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
 .strat-cd { display: block; margin-top: 5px; font-size: 13px; font-weight: 500; color: var(--text-3); }
 .strat-imp { margin-bottom: 14px; padding: 12px 16px; color: var(--text-2); }
+
+/* Длинные заметки со множеством скриншотов (Strategy): не рисуем и не декодируем то, что за экраном */
+.re-body .re-gal { content-visibility: auto; contain-intrinsic-size: auto 420px; }

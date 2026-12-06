@@ -17,7 +17,9 @@ export const GROUPS = [
 const OTHER = { id: 'other', title: 'Другое' }
 
 const IMPORT_KEY = 'strategyImport.v1'
+const SHRINK_KEY = 'strategyShrink.v1'
 const STRAT_URL = './strategy/'
+const MAX_W = 1400, MAX_H = 1100
 
 export function useSections() {
   const rows = useLiveQuery(() => db.meta.where('key').startsWith(PREFIX).toArray(), [], undefined)
@@ -69,10 +71,66 @@ export function importCore(onProgress) {
           if (r.value && !r.value.deleted && !filled(r.value.html)) await db.meta.put({ key: r.key, value: { ...r.value, deleted: 1, html: '' } })
         }
         await db.meta.put({ key: IMPORT_KEY, value: true })
+        await db.meta.put({ key: SHRINK_KEY, value: true }) // скриншоты из набора уже нужного размера
       })
     })().finally(() => { importing = null })
   }
   return importing
+}
+
+// Тяжёлые скриншоты (огромные по размеру в пикселях) тормозят прокрутку — один раз уменьшаем их до удобного размера.
+// Текст и правки не трогаем: запись обновляется, только если за время работы её никто не менял.
+let shrinking = null
+export function shrinkStrategyImages(onProgress) {
+  if (!shrinking) {
+    shrinking = (async () => {
+      if ((await db.meta.get(SHRINK_KEY))?.value) return
+      const rows = await db.meta.where('key').startsWith(PREFIX).toArray()
+      const re = /data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+/g
+      const cache = new Map()
+      const shrink = async (url) => {
+        if (cache.has(url)) return cache.get(url)
+        let out = url
+        try {
+          const img = new Image()
+          img.src = url
+          await img.decode()
+          const k = Math.min(1, MAX_W / img.naturalWidth, MAX_H / img.naturalHeight)
+          if (k < 1) {
+            const c = document.createElement('canvas')
+            c.width = Math.round(img.naturalWidth * k)
+            c.height = Math.round(img.naturalHeight * k)
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+            const w = c.toDataURL('image/webp', 0.9)
+            if (w.startsWith('data:image/webp') && w.length < url.length) out = w
+          }
+        } catch { /* оставляем как есть */ }
+        cache.set(url, out)
+        return out
+      }
+      const todo = rows.filter((r) => r.value && !r.value.deleted && /data:image\//.test(r.value.html || ''))
+      let allDone = true
+      let n = 0
+      for (const r of todo) {
+        const html = r.value.html
+        const urls = [...new Set(html.match(re))]
+        onProgress?.(n++, todo.length)
+        const map = new Map()
+        for (const u of urls) map.set(u, await shrink(u))
+        const next = html.replace(re, (u) => map.get(u) || u)
+        if (next === html) continue
+        const ok = await db.transaction('rw', db.meta, async () => {
+          const cur = (await db.meta.get(r.key))?.value
+          if (!cur || cur.html !== html) return false
+          await db.meta.put({ key: r.key, value: { ...cur, html: next } })
+          return true
+        })
+        if (!ok) allDone = false
+      }
+      if (allDone) await db.meta.put({ key: SHRINK_KEY, value: true })
+    })().finally(() => { shrinking = null })
+  }
+  return shrinking
 }
 
 function Editor({ sec, siblings, onBack }) {
@@ -127,6 +185,7 @@ export default function Strategy() {
   useEffect(() => {
     if (!sections) return
     importCore((done, total) => setImp({ done, total }))
+      .then(() => shrinkStrategyImages((done, total) => setImp({ opt: true, done, total })))
       .then(() => setImp(null))
       .catch(() => setImp({ err: true }))
   }, [sections === undefined]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -163,7 +222,7 @@ export default function Strategy() {
       <div className="page-title">
         <h2>Strategy</h2>
       </div>
-      {imp && !imp.err && <div className="card strat-imp">Загружаю стратегию из Notion: {imp.done} / {imp.total} скриншотов…</div>}
+      {imp && !imp.err && <div className="card strat-imp">{imp.opt ? `Оптимизирую скриншоты, чтобы журнал не тормозил: ${imp.done} / ${imp.total} разделов…` : `Загружаю стратегию из Notion: ${imp.done} / ${imp.total} скриншотов…`}</div>}
       {imp?.err && <div className="card strat-imp">Не удалось загрузить стратегию — нужен интернет. Откроешь вкладку снова — попробую ещё раз.</div>}
       <div className="strat-board">
         {groups.map((g) => (
