@@ -127,9 +127,10 @@ export default function RichEditor({ value, onChange, placeholder }) {
     const v = value || ''
     if (v === last.current) return
     if (document.activeElement === el && last.current !== '') return
-    const c = cleanHtml(v)
-    el.innerHTML = c
-    last.current = c
+    el.innerHTML = cleanHtml(v)
+    // Toggle'ы при открытии всегда свёрнуты: развёрнутость — это просмотр, а не содержимое
+    el.querySelectorAll('.tg').forEach((t) => t.classList.add('tg-c'))
+    last.current = cleanHtml(el.innerHTML)
   }, [value])
 
   useEffect(() => () => { if (timer.current) { clearTimeout(timer.current); push() } }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -239,8 +240,7 @@ export default function RichEditor({ value, onChange, placeholder }) {
     const h = e.target.classList?.contains('tg-h') ? e.target : null
     if (!h) return false
     if (e.clientX - h.getBoundingClientRect().left > 28) return false
-    h.parentNode.classList.toggle('tg-c')
-    changed()
+    h.parentNode.classList.toggle('tg-c') // состояние не сохраняем — при следующем открытии всё снова свёрнуто
     return true
   }
 
