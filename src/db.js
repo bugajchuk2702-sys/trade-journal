@@ -153,6 +153,19 @@ export async function requestPersistentStorage() {
   return false
 }
 
+// Разделы TS Core, загруженные из Notion, убраны: тяжёлые скриншоты замедляли синхронизацию и весь журнал.
+// Один раз чистим их текст (запись остаётся «удалённой», чтобы это доехало и до облака).
+export async function purgeCoreStrategy() {
+  const FLAG = 'strategyPurged.v1'
+  if ((await db.meta.get(FLAG))?.value) return
+  await db.transaction('rw', db.meta, async () => {
+    for (const r of await db.meta.where('key').startsWith('strategy:ts-').toArray()) {
+      await db.meta.put({ key: r.key, value: { ...r.value, deleted: 1, html: '' } })
+    }
+    await db.meta.put({ key: FLAG, value: true })
+  })
+}
+
 export async function exportJson() {
   const [trades, plans, notes, payouts, accRow, strat] = await Promise.all([
     db.trades.toArray(), db.plans.toArray(), db.notes.toArray(), db.payouts.toArray(), db.meta.get('accounts'),
