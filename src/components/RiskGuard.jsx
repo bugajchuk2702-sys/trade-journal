@@ -1,14 +1,37 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
+import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db.js'
 import { useAccounts } from '../pages/data/accounts.js'
 import { DD_REDUCE, DD_RESTORE, RISK_BASE, RISK_REDUCED, RG_KEY, pendingAlerts, riskStates } from '../riskGuard.js'
 
+// Сделки для расчёта риска: без скриншотов (они тяжёлые) и не чаще раза в 1,5 с — автосохранение формы
+// пишет в базу каждые полсекунды, пересчитывать просадку на каждый символ незачем.
+const heavy = (v) => (typeof v === 'string' ? v.length > 2000 : Array.isArray(v) && v.some(heavy))
+const light = (t) => { const o = {}; for (const k in t) if (!heavy(t[k])) o[k] = t[k]; return o }
+function useRiskTrades() {
+  const [trades, setTrades] = useState(undefined)
+  useEffect(() => {
+    let timer = null
+    let first = true
+    const sub = liveQuery(() => db.trades.where('deleted').equals(0).toArray().then((a) => a.map(light))).subscribe({
+      next: (v) => {
+        clearTimeout(timer)
+        if (first) { first = false; setTrades(v); return }
+        timer = setTimeout(() => setTrades(v), 1500)
+      },
+      error: () => {},
+    })
+    return () => { clearTimeout(timer); sub.unsubscribe() }
+  }, [])
+  return trades
+}
+
 const f1 = (n) => n.toFixed(1).replace('.', ',')
 
 // Следит за просадкой счетов: плашка на всех вкладках, пока риск должен быть сниженным, и окно при смене режима
 export default function RiskGuard() {
-  const trades = useLiveQuery(() => db.trades.where('deleted').equals(0).toArray(), [], undefined)
+  const trades = useRiskTrades()
   const row = useLiveQuery(async () => (await db.meta.get(RG_KEY)) ?? null, [], undefined) // null — записи ещё нет, undefined — ещё грузится
   const { list: accounts } = useAccounts()
   const ack = row?.value || {}

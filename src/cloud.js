@@ -37,6 +37,14 @@ let pushT = null
 let pushing = false
 let pushAgain = false
 let retryT = null
+let failCount = 0 // подряд неудачных попыток: повторы становятся всё реже
+const retryDelay = (min) => Math.min(Math.max(min, 8000 * 2 ** failCount), 5 * 60 * 1000)
+const scheduleRetry = (min = 0) => {
+  if (retryT) return
+  const d = retryDelay(min)
+  failCount = Math.min(failCount + 1, 10)
+  retryT = setTimeout(() => { retryT = null; if (gh && state.status === 'pending' && navigator.onLine && document.visibilityState === 'visible') pull() }, d)
+}
 let remoteSha = null
 let lastBody = null
 let lastPull = 0
@@ -95,22 +103,19 @@ async function sha256(s) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+// Быстрый «отпечаток» длинной строки (длина + 48 кусочков по всей длине): чтобы не хешировать
+// и не пересобирать десятки мегабайт скриншотов при каждом сохранении. Сами строки в кэше не держим.
+const fingerprint = (s) => {
+  let h = s.length + ':'
+  const step = Math.max(1, Math.floor(s.length / 48))
+  for (let i = 0; i < s.length; i += step) h += s.slice(i, i + 24)
+  return h + s.slice(-24)
+}
+const extCache = new Map() // отпечаток → имя файла
+
 // Заменяет data URL картинок на ссылки «gh-img:имя», сами картинки собирает в uploads
 async function externalize(v, uploads) {
-  if (typeof v === 'string') {
-    const m = IMG_RE.exec(v)
-    if (!m) {
-      // Картинки внутри HTML (рекап): data URL в src заменяем на ссылки
-      if (!v.includes('data:image/')) return v
-      const found = [...new Set(v.match(EMBED_RE) || [])]
-      let out = v
-      for (const u of found) out = out.split(u).join(await externalize(u, uploads))
-      return out
-    }
-    const name = (await sha256(v)) + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1])
-    uploads.set(name, v)
-    return 'gh-img:' + name
-  }
+  if (typeof v === 'string') return externalizeStr(v, uploads)
   if (Array.isArray(v)) return Promise.all(v.map((x) => externalize(x, uploads)))
   if (v && typeof v === 'object') {
     const o = {}
@@ -118,6 +123,27 @@ async function externalize(v, uploads) {
     return o
   }
   return v
+}
+
+async function externalizeStr(v, uploads) {
+  const m = IMG_RE.exec(v)
+  if (!m) {
+    // Картинки внутри HTML (рекап): data URL в src заменяем на ссылки
+    if (!v.includes('data:image/')) return v
+    const found = [...new Set(v.match(EMBED_RE) || [])]
+    let out = v
+    for (const u of found) out = out.split(u).join(await externalizeStr(u, uploads))
+    return out
+  }
+  // отпечаток только для самих картинок (не для HTML, где правка текста могла бы не попасть в выборку)
+  const fp = v.length > 20000 ? fingerprint(v) : null
+  const hit = fp && extCache.get(fp)
+  // кэш годится, только если картинка уже лежит в облаке (иначе нужны сами данные для загрузки)
+  if (hit && uploaded.has(hit)) return 'gh-img:' + hit
+  const name = (await sha256(v)) + '.' + (m[1] === 'jpeg' ? 'jpg' : m[1])
+  uploads.set(name, v)
+  if (fp) extCache.set(fp, name)
+  return 'gh-img:' + name
 }
 
 async function fetchImg(name) {
@@ -240,7 +266,7 @@ function failState(e) {
   const s = e && e.status
   if (e && e.limit) {
     emit({ message: 'GitHub просит подождать (лимит запросов). Повторю сам.' })
-    if (!retryT) retryT = setTimeout(() => { retryT = null; if (gh && state.status === 'pending' && navigator.onLine) pull() }, 60000)
+    scheduleRetry(60000)
     return 'pending'
   }
   if (s >= 400 && s < 500 && s !== 408 && s !== 429 && s !== 409 && s !== 422) {
@@ -249,7 +275,7 @@ function failState(e) {
     })
     return 'error'
   }
-  if (!retryT) retryT = setTimeout(() => { retryT = null; if (gh && state.status === 'pending' && navigator.onLine) pull() }, 8000)
+  scheduleRetry()
   return 'pending'
 }
 
@@ -294,6 +320,7 @@ async function push(retry = 0) {
     }
     lastMs = Date.now() - t0
     setDirty(false)
+    failCount = 0
     emit({ status: 'synced', lastSync: Date.now(), lastMs, progress: null, message: '' })
   } catch (e) {
     if ((e.status === 409 || e.status === 422) && retry < 3) { pushing = false; await pull(retry + 1); return }
@@ -314,6 +341,7 @@ async function pull(retry = 0) {
     if (!remote) { await push(retry); return } // в облаке ещё пусто — отправляем всё
     const need = await merge(remote)
     if (need || isDirty()) { await push(retry); return }
+    failCount = 0
     emit({ status: 'synced', lastSync: Date.now(), message: '' })
   } catch (e) {
     emit({ status: failState(e) })
@@ -380,7 +408,7 @@ export function initCloud() {
   document.addEventListener('visibilitychange', () => {
     if (!gh) return
     if (document.visibilityState === 'hidden' && pushT) { clearTimeout(pushT); push() } // ушли со вкладки: отправляем сразу
-    else if (document.visibilityState === 'visible' && !pushT && !pushing && Date.now() - lastPull > 30000) pull()
+    else if (document.visibilityState === 'visible' && !pushT && !pushing && Date.now() - lastPull > (state.status === 'pending' ? retryDelay(0) : 30000)) pull()
   })
   setInterval(() => { if (gh && !pushT && !pushing && document.visibilityState === 'visible') pull() }, 5 * 60 * 1000)
   if (gh) pull()
