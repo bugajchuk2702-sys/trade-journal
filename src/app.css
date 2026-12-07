@@ -2034,7 +2034,7 @@ button.pl-empty-btn:hover { color: var(--text); border-color: var(--text-3); }
 .sd-img img { display: block; width: 100%; height: 120px; object-fit: cover; cursor: zoom-in; }
 .sd-img button { position: absolute; top: 6px; right: 6px; opacity: 0; transition: opacity 0.12s; }
 .sd-img:hover button, .sd-img button:focus-visible { opacity: 1; }
-.ioc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+.ioc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
 .ioc label { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ioc label > span { font-size: 15px; font-weight: 700; }
 .ioc textarea { min-height: 64px; }

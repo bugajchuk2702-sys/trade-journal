@@ -50,12 +50,10 @@ const pick = (p) => {
   return p.tfBlocks === undefined ? { ...base, ...migrate(p) } : base
 }
 
-const STATUS = [['planning', 'Планирование'], ['active', 'В работе'], ['done', 'Завершён'], ['cancelled', 'Отменён']]
 const TF_PRESETS = ['W1', 'D1', 'H4', 'H1']
 const IOC = [
   ['entry', 'Вход', 'напр. вход от H1 SNR после формирования'],
   ['exit', 'Выход', 'напр. выход по H4 фракталу'],
-  ['cancel', 'Что отменяет план', 'напр. закрытие H1 ниже свипа, или после NFP идея уже не действительна'],
 ]
 
 // Скриншоты разбора: можно перетащить, вставить Ctrl+V (когда зона в фокусе) или выбрать файлом
@@ -340,11 +338,6 @@ export default function PlanEditorV2({ plan, onDelete, go }) {
           <section className="card pl-main">
             <div className="pl-col">
               <h2>Детали плана</h2>
-              <div className="pl-row"><span>Статус</span>
-                <select className={'pl-status st-' + p.status} value={p.status} onChange={(e) => update({ status: e.target.value })}>
-                  {STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                </select>
-              </div>
               <div className="pl-row"><span>Пара</span>
                 <SymbolInput className="pl-sym" value={p.symbol} onChange={(v) => update({ symbol: v })} placeholder="Выбери инструмент" />
               </div>
