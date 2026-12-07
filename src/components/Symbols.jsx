@@ -12,32 +12,60 @@ const Flag = ({ id, children }) => (
   </svg>
 )
 
+// Пятиконечная звезда: центр, внешний радиус
+const star = (cx, cy, R) => {
+  const pts = []
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? R * 0.382 : R
+    const a = -Math.PI / 2 + (i * Math.PI) / 5
+    pts.push(`${(cx + Math.cos(a) * r).toFixed(2)},${(cy + Math.sin(a) * r).toFixed(2)}`)
+  }
+  return pts.join(' ')
+}
+
 const FLAGS = {
-  US: (id) => (
-    <Flag id={id}>
-      <rect width="24" height="24" fill="#fff" />
-      {[0, 2, 4, 6].map((i) => <rect key={i} y={(i * 24) / 7} width="24" height={24 / 7} fill="#d22f3c" />)}
-      <rect width="12.5" height={(24 / 7) * 4} fill="#2b3f8c" />
-      {[[3, 3], [6.5, 3], [10, 3], [4.8, 6], [8.2, 6], [3, 9], [6.5, 9], [10, 9], [4.8, 12], [8.2, 12]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.75" fill="#fff" />)}
-    </Flag>
-  ),
+  // США: 13 полос и синее поле с рядами звёзд (5-4-5-4-5)
+  US: (id) => {
+    const h = 24 / 13
+    const rows = [[1.5, 5], [3.45, 4], [5.4, 5], [7.35, 4], [9.3, 5], [11.25, 4]]
+    return (
+      <Flag id={id}>
+        <rect width="24" height="24" fill="#fff" />
+        {Array.from({ length: 7 }, (_, i) => <rect key={i} y={i * 2 * h} width="24" height={h} fill="#c8202f" />)}
+        <rect width="12.6" height={h * 7} fill="#1f3a8a" />
+        {rows.flatMap(([y, n], r) => Array.from({ length: n }, (_, i) => {
+          const step = 11.2 / 5
+          const x = n === 5 ? 1.4 + i * step : 1.4 + step / 2 + i * step
+          return <polygon key={r + '-' + i} points={star(x, y, 0.95)} fill="#fff" />
+        }))}
+      </Flag>
+    )
+  },
+  // Евросоюз: 12 звёзд по кругу
   EU: (id) => (
     <Flag id={id}>
-      <rect width="24" height="24" fill="#2147a8" />
+      <rect width="24" height="24" fill="#1f4aa8" />
       {Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2
-        return <circle key={i} cx={12 + Math.cos(a) * 7} cy={12 + Math.sin(a) * 7} r="1.2" fill="#f7d32c" />
+        const a = (i / 12) * Math.PI * 2 - Math.PI / 2
+        return <polygon key={i} points={star(12 + Math.cos(a) * 7.2, 12 + Math.sin(a) * 7.2, 1.7)} fill="#ffd617" />
       })}
     </Flag>
   ),
+  // Великобритания: настоящий Union Jack (диагональные красные полосы смещены), берём центральный квадрат флага
   GB: (id) => (
-    <Flag id={id}>
-      <rect width="24" height="24" fill="#243b8f" />
-      <path d="M0 0L24 24M24 0L0 24" stroke="#fff" strokeWidth="4.5" />
-      <path d="M0 0L24 24M24 0L0 24" stroke="#cf2b3d" strokeWidth="1.6" />
-      <path d="M12 0V24M0 12H24" stroke="#fff" strokeWidth="7" />
-      <path d="M12 0V24M0 12H24" stroke="#cf2b3d" strokeWidth="3.8" />
-    </Flag>
+    <svg viewBox="15 0 30 30" width="100%" height="100%" aria-hidden="true">
+      <defs>
+        <clipPath id={id + 'r'}><circle cx="30" cy="15" r="15" /></clipPath>
+        <clipPath id={id + 't'}><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" /></clipPath>
+      </defs>
+      <g clipPath={`url(#${id}r)`}>
+        <rect width="60" height="30" fill="#012169" />
+        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6" />
+        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#c8102e" strokeWidth="4" clipPath={`url(#${id}t)`} />
+        <path d="M30,0 V30 M0,15 H60" stroke="#fff" strokeWidth="10" />
+        <path d="M30,0 V30 M0,15 H60" stroke="#c8102e" strokeWidth="6" />
+      </g>
+    </svg>
   ),
   DE: (id) => (
     <Flag id={id}>
