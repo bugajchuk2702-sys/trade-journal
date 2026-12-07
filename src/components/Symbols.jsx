@@ -167,17 +167,8 @@ export function SymbolIcon({ symbol, size = 22 }) {
       <span className="sico sico-generic" style={{ ...cls, fontSize: size * 0.4 }} aria-hidden="true">{t}</span>
     )
   }
-  if (known.icons.length === 1) {
-    return <span className="sico" style={cls}><One kind={known.icons[0]} uid={uid + 'a'} /></span>
-  }
-  // пара: два перекрывающихся значка
-  const w = size * 1.7
-  return (
-    <span className="sico-pair" style={{ width: w, height: size }} aria-hidden="true">
-      <span className="sico" style={cls}><One kind={known.icons[0]} uid={uid + 'a'} /></span>
-      <span className="sico second" style={{ ...cls, left: size * 0.7 }}><One kind={known.icons[1]} uid={uid + 'b'} /></span>
-    </span>
-  )
+  // у пары (EUR/USD, GBP/USD) показываем только значок первой валюты — флаг USD не рисуем
+  return <span className="sico" style={cls}><One kind={known.icons[0]} uid={uid + 'a'} /></span>
 }
 
 // Текстовое поле с выпадающим списком инструментов (можно и вписать свой).
