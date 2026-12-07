@@ -351,7 +351,8 @@ button { white-space: nowrap; }
 .sico svg { display: block; }
 .sico-pair { position: relative; display: inline-block; flex: none; vertical-align: middle; }
 .sico-pair .sico { position: absolute; top: 0; left: 0; }
-.sico-pair .sico.second { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px rgba(128, 128, 128, 0.3); }
+.sico-pair .sico { z-index: 1; }
+.sico-pair .sico.second { z-index: 0; box-shadow: none; } /* вторая валюта (USD) — позади и без контура, первая спереди */
 .sico-generic { display: inline-grid; place-items: center; background: var(--surface-2); color: var(--text-2); font-weight: 700; letter-spacing: 0; }
 .sico-empty { background: var(--surface-2); box-shadow: none; }
 .symbox { position: relative; width: 100%; }
