@@ -2076,3 +2076,24 @@ button.pl-empty-btn:hover { color: var(--text); border-color: var(--text-3); }
 :root[data-style='ow'] .rg-strip { background: rgba(255, 161, 27, 0.14); box-shadow: inset 0 0 0 1px #ffa11b; }
 :root[data-style='ow'] .rg-strip b, :root[data-style='ow'] .rg-item.warn h2 { color: #ffa11b; }
 :root[data-style='ow'] .rg-item.ok h2 { color: #3ddc84; }
+
+/* Список планов: по 4 в ряд; у новых планов в карточке пункты «Вход» и «Выход» вместо скриншота */
+.pcards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 1279px) { .pcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .pcards { grid-template-columns: minmax(0, 1fr); } }
+.pcard.has-ioc { height: clamp(420px, calc((100vh - 200px) / 2), 540px); }
+.pcard.has-ioc .pcard-badges { padding: 6px 22px 16px; gap: 12px; }
+.pcard.has-ioc .pcard-top { padding: 18px 22px 8px; }
+.pcard.has-ioc .pcard-ico { min-width: 50px; height: 50px; }
+.pcard.has-ioc .pcard-name { font-size: 23px; }
+.pcard.has-ioc .pcard-foot { padding: 12px 22px; }
+.pcard-ioc { flex: 1; min-height: 0; overflow: hidden; border-top: 1px solid var(--line); padding: 14px 22px 0; display: flex; flex-direction: column; gap: 14px; text-align: left; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+.pc-ioc { min-height: 0; display: flex; flex-direction: column; gap: 5px; }
+.pc-ioc .pc-cap { font-size: 13px; font-weight: 700; color: var(--text-3); letter-spacing: 0.03em; }
+.pc-ioc ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.pc-ioc li { position: relative; padding-left: 14px; font-size: 14.5px; line-height: 1.4; color: var(--text); white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pc-ioc li::before { content: ''; position: absolute; left: 1px; top: 0.55em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.pc-ioc-empty { font-size: 13.5px; color: var(--text-3); font-style: italic; }
+:root[data-style='ow'] .pc-ioc .pc-cap { font-family: var(--font-display); font-style: italic; text-transform: uppercase; font-size: 15px; letter-spacing: 0.05em; }
+:root[data-style='ow'] .pc-ioc li::before { border-radius: 0; transform: skew(-12deg); }
+@media (max-width: 760px) { .pcard.has-ioc { height: auto; } .pcard-ioc { padding-bottom: 14px; -webkit-mask-image: none; mask-image: none; } }

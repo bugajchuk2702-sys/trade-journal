@@ -370,13 +370,18 @@ function cardShot(plan) {
   return plan.beforeImg ? [plan.beforeImg, 'План (до)'] : null
 }
 
+// Пункты «Входа» и «Выхода» нового плана — по строкам; пустые строки и маркеры списка отбрасываем
+const iocLines = (t) => String(t || '').split('\n').map((x) => x.replace(/^\s*(?:[-–—•*]|\d+[.)])\s*/, '').trim()).filter(Boolean)
+
 // Карточка плана в списке: инструмент, даты недели, итоги
 function PlanCard({ plan, st, onOpen }) {
-  const shot = cardShot(plan)
+  const v2 = plan.v === 2
+  const shot = v2 ? null : cardShot(plan) // у новых планов вместо скриншота — пункты входа и выхода
+  const ioc = v2 ? [['Вход', iocLines(plan.ioc?.entry)], ['Выход', iocLines(plan.ioc?.exit)]] : null
   const res = RESULT[plan.result]
   const narr = NARRATIVE[plan.narrative]
   return (
-    <button type="button" className={'plan-card pcard' + (shot ? ' has-shot' : '')} onClick={onOpen}>
+    <button type="button" className={'plan-card pcard' + (shot ? ' has-shot' : '') + (v2 ? ' has-ioc' : '')} onClick={onOpen}>
       <div className="pcard-top">
         <span className="pcard-ico">{plan.symbol ? <SymbolIcon symbol={plan.symbol} size={46} /> : '··'}</span>
         <span className="pcard-meta">
@@ -394,6 +399,16 @@ function PlanCard({ plan, st, onOpen }) {
           <span className={'badge ' + (narr ? narr[1] : '')}>{narr ? narr[0] : 'Не выбран'}</span>
         </span>
       </div>
+      {ioc && (
+        <div className="pcard-ioc">
+          {ioc.map(([label, lines]) => (
+            <div key={label} className="pc-ioc">
+              <span className="pc-cap">{label}</span>
+              {lines.length ? <ul>{lines.map((l, i) => <li key={i}>{l}</li>)}</ul> : <span className="pc-ioc-empty">не заполнено</span>}
+            </div>
+          ))}
+        </div>
+      )}
       {shot && (
         <div className="pcard-shot" title={shot[1]}>
           <img src={shot[0]} alt={shot[1]} loading="lazy" />
