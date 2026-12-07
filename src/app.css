@@ -2078,9 +2078,9 @@ button.pl-empty-btn:hover { color: var(--text); border-color: var(--text-3); }
 :root[data-style='ow'] .rg-strip b, :root[data-style='ow'] .rg-item.warn h2 { color: #ffa11b; }
 :root[data-style='ow'] .rg-item.ok h2 { color: #3ddc84; }
 
-/* Список планов: по 4 в ряд; у новых планов в карточке пункты «Вход» и «Выход» вместо скриншота */
-.pcards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
-@media (max-width: 1279px) { .pcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Список планов: по 3 в ряд; у новых планов в карточке пункты «Вход» и «Выход» вместо скриншота */
+.pcards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 1099px) { .pcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .pcards { grid-template-columns: minmax(0, 1fr); } }
 .pcard.has-ioc { height: clamp(420px, calc((100vh - 200px) / 2), 540px); }
 .pcard.has-ioc .pcard-badges { padding: 6px 22px 16px; gap: 12px; }
